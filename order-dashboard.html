@@ -1,0 +1,218 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+
+    <title>Mediginis Admin Panel</title>
+    <link rel="stylesheet" href="style.css">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>html:not([data-auth-ready="true"]) body{visibility:hidden}</style>
+<link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icons/mediginis-admin-192.png">
+    <link rel="apple-touch-icon" href="icons/mediginis-admin-192.png">
+</head>
+
+
+<body class="bg-gray-100">
+
+    <!-- Global Loader Overlay -->
+    <div id="globalLoader" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-8 text-center">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
+            <p id="globalLoaderText" class="text-gray-700 font-semibold">Loading...</p>
+        </div>
+    </div>
+
+    <header class="sticky top-0 z-40 bg-emerald-950 px-4 py-3 text-white">
+        <div class="mx-auto max-w-screen-2xl"><h1 class="text-lg font-bold">Prescription order dashboard</h1></div>
+    </header>
+    <nav class="sticky top-[48px] z-30 flex overflow-x-auto whitespace-nowrap border-b border-slate-200 bg-white" aria-label="Admin navigation">
+        <a href="index.html" class="px-4 py-3 text-sm text-slate-600">Dashboard</a>
+        <a href="prescriptions.html" aria-current="page" class="border-b-2 border-emerald-700 px-4 py-3 text-sm font-semibold text-emerald-800">P-Orders</a>
+        <a href="medicinesOrders.html" class="px-4 py-3 text-sm text-slate-600">M-Orders</a>
+        <a href="t-orders.html" class="px-4 py-3 text-sm text-slate-600">T-Orders</a>
+        <a href="medicines.html" class="px-4 py-3 text-sm text-slate-600">Medicines</a>
+        <a href="categories.html" class="px-4 py-3 text-sm text-slate-600">Categories</a>
+        <a href="sub-categories.html" class="px-4 py-3 text-sm text-slate-600">Subcategories</a>
+        <a href="managestocks.html" class="px-4 py-3 text-sm text-slate-600">Stock</a>
+        <a href="tests.html" class="px-4 py-3 text-sm text-slate-600">Tests</a>
+        <a href="banners.html" class="px-4 py-3 text-sm text-slate-600">Banners</a>
+    </nav>
+
+    <div class="max-w-4xl mx-auto p-6">
+
+        <h1 class="text-2xl font-bold mb-6">
+            Mediginis Admin Dashboard
+        </h1>
+
+        <div id="orders" class="space-y-6">
+
+            <p>Loading prescriptions...</p>
+
+        </div>
+
+    </div>
+
+
+
+    <script type="module">
+
+        import { initializeApp }
+            from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"
+
+        import {
+            getFirestore,
+            collection,
+            getDocs,
+            doc,
+            updateDoc
+        }
+            from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"
+
+
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAnbCvZ0q1qVVpIzPb_0ql87eTz8CmVMho",
+            authDomain: "mediginis-6a93c.firebaseapp.com",
+            projectId: "mediginis-6a93c",
+            storageBucket: "mediginis-6a93c.firebasestorage.app",
+            messagingSenderId: "995354962325",
+            appId: "1:995354962325:web:5bb50a46d16a3d2497ae9c",
+            measurementId: "G-B2E67R8C3P"
+        };
+
+        const app = initializeApp(firebaseConfig)
+
+        const db = getFirestore(app)
+
+
+
+        /* GLOBAL LOADER HELPER */
+        function setLoading(isLoading, message = 'Working...') {
+            const loader = document.getElementById('globalLoader')
+            const text = document.getElementById('globalLoaderText')
+            loader.classList.toggle('hidden', !isLoading)
+            text.textContent = message
+        }
+
+
+        /* LOAD PRESCRIPTIONS */
+
+        setLoading(true, 'Loading prescriptions...')
+
+        try {
+            const snapshot = await getDocs(collection(db, "prescriptions"))
+
+            const container = document.getElementById("orders")
+
+            container.innerHTML = ""
+
+            snapshot.forEach(docSnap => {
+
+            const rx = docSnap.data()
+            const id = docSnap.id
+
+            let imagesHTML = ""
+
+            if (rx.images) {
+
+                rx.images.forEach(img => {
+                    imagesHTML += `<img src="${img}" class="w-40 rounded mb-2">`
+                })
+
+            } else {
+
+                imagesHTML = `<img src="${rx.image}" class="w-40 rounded mb-2">`
+
+            }
+
+
+            container.innerHTML += `
+
+<div class="bg-white p-4 rounded-lg shadow">
+
+<div class="flex gap-4">
+
+<div>
+${imagesHTML}
+</div>
+
+<div class="flex-1">
+
+<p class="text-sm"><b>Email:</b> ${rx.email}</p>
+<p class="text-sm"><b>Address:</b> ${rx.address}</p>
+<p class="text-sm"><b>Status:</b> ${rx.status}</p>
+
+<input
+id="med-${id}"
+placeholder="Add medicines"
+class="border p-2 w-full mt-2 rounded"
+/>
+
+<div class="flex gap-2 mt-3">
+
+<button
+onclick="updateStatus('${id}','processing')"
+class="bg-blue-500 text-white px-3 py-1 rounded">
+
+Processing
+
+</button>
+
+<button
+onclick="updateStatus('${id}','approved')"
+class="bg-green-600 text-white px-3 py-1 rounded">
+
+Approve
+
+</button>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+`
+
+        })
+
+        } catch (err) {
+            console.error(err)
+            document.getElementById("orders").innerHTML = `<p class="text-red-500">Error loading prescriptions</p>`
+        } finally {
+            setLoading(false)
+        }
+
+
+        window.updateStatus = async function (id, status) {
+            setLoading(true, 'Updating order...')
+            try {
+                const medicines = document.getElementById("med-" + id).value
+
+                await updateDoc(doc(db, "prescriptions", id), {
+                    status: status,
+                    medicines: medicines
+                })
+
+                alert("Order updated")
+                location.reload()
+            } catch (err) {
+                console.error(err)
+                alert("Failed to update order")
+                setLoading(false)
+            }
+        }
+
+    </script>
+
+  <script type="module" src="./auth-guard.js"></script>
+</body>
+
+</html>

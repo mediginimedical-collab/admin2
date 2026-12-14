@@ -1,0 +1,9 @@
+{
+  "functions": [{ "source": "functions", "codebase": "default" }],
+  "firestore": { "rules": "firestore.rules", "indexes": "firestore.indexes.json" },
+  "hosting": {
+    "public": ".",
+    "ignore": ["firebase.json", "firestore.rules", "firestore.indexes.json", "functions/**", "**/.*", "**/node_modules/**", "qr-login/src/**", "qr-login/.env*"],
+    "rewrites": [{ "source": "**", "destination": "/index.html" }]
+  }
+}

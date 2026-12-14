@@ -1,0 +1,393 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Mediginis â€¢ Add Sub Category</title>
+    <link rel="stylesheet" href="style.css">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://kit.fontawesome.com/70e68b7527.js"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+        }
+
+        #globalLoader {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 80;
+        }
+
+        #globalLoader.hidden { display: none; }
+
+        #globalLoader .loader {
+            width: 3rem;
+            height: 3rem;
+            border: 6px solid rgba(255,255,255,0.25);
+            border-top-color: #ffffff;
+            border-radius: 9999px;
+            animation: spin 1s linear infinite;
+        }
+
+        #globalLoader p {
+            color: white;
+            margin-top: 1rem;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+  <style>html:not([data-auth-ready="true"]) body{visibility:hidden}</style>
+<link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icons/mediginis-admin-192.png">
+    <link rel="apple-touch-icon" href="icons/mediginis-admin-192.png">
+</head>
+
+<body class="bg-gray-100">
+    <div id="globalLoader" class="hidden">
+        <div class="text-center">
+            <div class="loader"></div>
+            <p id="globalLoaderText">Workingâ€¦</p>
+        </div>
+    </div>
+
+    <!-- HEADER -->
+    <div class="bg-white shadow p-4 flex items-center gap-3 sticky top-0 z-50">
+        <a href="index.html"><i class="fa-solid fa-arrow-left text-lg"></i></a>
+        <h1 class="text-lg font-semibold">Add Sub Category</h1>
+    </div>
+
+    <nav class="sticky top-[57px] z-30 flex overflow-x-auto whitespace-nowrap border-b border-slate-200 bg-white" aria-label="Admin navigation">
+        <a href="index.html" class="px-4 py-3 text-sm text-slate-600">Dashboard</a>
+        <a href="prescriptions.html" class="px-4 py-3 text-sm text-slate-600">P-Orders</a>
+        <a href="medicinesOrders.html" class="px-4 py-3 text-sm text-slate-600">M-Orders</a>
+        <a href="t-orders.html" class="px-4 py-3 text-sm text-slate-600">T-Orders</a>
+        <a href="medicines.html" class="px-4 py-3 text-sm text-slate-600">Medicines</a>
+        <a href="categories.html" class="px-4 py-3 text-sm text-slate-600">Categories</a>
+        <a href="sub-categories.html" aria-current="page" class="border-b-2 border-emerald-700 px-4 py-3 text-sm font-semibold text-emerald-800">Subcategories</a>
+        <a href="managestocks.html" class="px-4 py-3 text-sm text-slate-600">Stock</a>
+        <a href="tests.html" class="px-4 py-3 text-sm text-slate-600">Tests</a>
+        <a href="banners.html" class="px-4 py-3 text-sm text-slate-600">Banners</a>
+    </nav>
+
+    <div class="max-w-6xl mx-auto mt-6 px-4">
+
+        <!-- FORM -->
+        <div class="bg-white p-5 rounded-2xl shadow">
+
+            <h2 class="text-lg font-semibold mb-4">Create Sub Category</h2>
+
+            <label for="categorySelect" class="mb-1 block text-sm font-medium text-slate-700">Parent category</label>
+            <select id="categorySelect" required class="w-full border p-3 rounded mb-3">
+                <option value="">Select a category</option>
+            </select>
+
+            <label for="subName" class="mb-1 block text-sm font-medium text-slate-700">Subcategory name</label>
+            <input id="subName" type="text" placeholder="Subcategory name" class="w-full border p-3 rounded mb-3">
+
+            <input id="subImage" type="text" placeholder="Paste Image URL" class="w-full border p-3 rounded mb-2"
+                oninput="previewImage()">
+
+            <input type="file" id="fileInput" accept="image/*" class="w-full border p-2 rounded mb-3">
+
+            <img id="preview" class="hidden w-full h-32 object-contain mb-3 border rounded">
+
+            <button onclick="addSubCategory()" class="w-full bg-emerald-700 text-white py-3 rounded-lg font-semibold hover:bg-emerald-800">
+                Add Sub Category
+            </button>
+
+        </div>
+
+        <!-- SEARCH -->
+        <div class="mt-6">
+            <input id="searchInput" type="text" placeholder="Search subcategory..."
+                class="w-full border p-2 rounded mb-3" onkeyup="filterSub()">
+        </div>
+
+        <!-- GRID -->
+        <div id="subCategoryList" class="pb-8"></div>
+
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-black text-white px-4 py-2 rounded hidden">
+    </div>
+
+    <script type="module">
+        import { deleteMediaIfUnused } from './cloudinary-client.js'
+        import { uploadAppwriteMedia } from './appwrite-media-client.js'
+
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"
+        import {
+            getFirestore,
+            collection,
+            addDoc,
+            getDocs,
+            deleteDoc,
+            doc
+        } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAnbCvZ0q1qVVpIzPb_0ql87eTz8CmVMho",
+            authDomain: "mediginis-6a93c.firebaseapp.com",
+            projectId: "mediginis-6a93c"
+        };
+
+        const app = initializeApp(firebaseConfig)
+        const db = getFirestore(app)
+
+        function setLoading(isLoading, message = 'Working...') {
+            const loader = document.getElementById('globalLoader')
+            const text = document.getElementById('globalLoaderText')
+            loader.classList.toggle('hidden', !isLoading)
+            text.textContent = message
+        }
+
+        let allSubs = []
+        let categoriesMap = {}
+
+        function escapeHtml(value) {
+            return String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char])
+        }
+
+        /* ðŸ”¥ IMAGE COMPRESS ENGINE */
+        async function compressImage(file) {
+            return new Promise((resolve, reject) => {
+
+                const reader = new FileReader()
+                reader.readAsDataURL(file)
+                reader.onerror = () => reject(new Error("Could not read the selected image"))
+
+                reader.onload = (event) => {
+
+                    const img = new Image()
+                    img.src = event.target.result
+                    img.onerror = () => reject(new Error("The selected file is not a valid image"))
+
+                    img.onload = () => {
+
+                        const canvas = document.createElement("canvas")
+                        const ctx = canvas.getContext("2d")
+
+                        const MAX_WIDTH = 600
+                        const scale = Math.min(1, MAX_WIDTH / img.width)
+
+                        canvas.width = MAX_WIDTH
+                        canvas.height = img.height * scale
+
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+
+                        canvas.toBlob(
+                            (blob) => blob ? resolve(blob) : reject(new Error("Could not compress the selected image")),
+                            "image/jpeg",
+                            0.7
+                        )
+                    }
+                }
+            })
+        }
+
+        /* TOAST */
+        function showToast(msg) {
+            const t = document.getElementById("toast")
+            t.innerText = msg
+            t.classList.remove("hidden")
+            setTimeout(() => t.classList.add("hidden"), 2000)
+        }
+
+        /* LOAD CATEGORY */
+        async function loadCategories() {
+            setLoading(true, 'Loading categories...')
+            try {
+                const snap = await getDocs(collection(db, "categories"))
+                const select = document.getElementById("categorySelect")
+                select.innerHTML = '<option value="">Select a category</option>'
+
+                snap.forEach(docSnap => {
+                    const category = docSnap.data()
+                    categoriesMap[docSnap.id] = category.name
+                    select.insertAdjacentHTML("beforeend", `<option value="${docSnap.id}">${escapeHtml(category.name || "Unnamed category")}</option>`)
+                })
+            } catch (err) {
+                console.error(err)
+                showToast('Failed to load categories')
+            } finally {
+                setLoading(false)
+            }
+        }
+        /* PREVIEW */
+        window.previewImage = function () {
+            const url = document.getElementById("subImage").value
+            const img = document.getElementById("preview")
+            if (url) {
+                img.src = url
+                img.classList.remove("hidden")
+            }
+        }
+
+        /* ðŸ”¥ COMPRESS + UPLOAD */
+        document.getElementById("fileInput").addEventListener("change", async (e) => {
+
+            const file = e.target.files[0]
+            if (!file) return
+
+            showToast("Compressing...")
+
+            setLoading(true, 'Uploading image...')
+            try {
+                const compressed = await compressImage(file)
+                showToast("Uploading...")
+
+                const uploadedUrl = await uploadAppwriteMedia(new File([compressed], "subcategory.jpg", { type: compressed.type || "image/jpeg" }))
+
+                document.getElementById("subImage").value = uploadedUrl
+                document.getElementById("subImage").dataset.publicId = ""
+                previewImage()
+                showToast("Image uploaded")
+            } catch (error) {
+                console.error(error)
+                showToast("Could not upload image. Try another file.")
+            } finally {
+                setLoading(false)
+            }
+        })
+
+        /* ADD */
+        window.addSubCategory = async function () {
+            const name = document.getElementById("subName").value.trim()
+            const image = document.getElementById("subImage").value.trim()
+            const categoryId = document.getElementById("categorySelect").value
+
+            if (!name || !image || !categoryId) {
+                showToast("Choose a category and complete the required fields")
+                return
+            }
+            if (allSubs.some(item => item.categoryId === categoryId && String(item.name || "").toLowerCase() === name.toLowerCase())) {
+                showToast("This subcategory already exists in that category")
+                return
+            }
+
+            setLoading(true, 'Saving subcategory...')
+            try {
+                await addDoc(collection(db, "subcategories"), {
+                    name,
+                    image,
+                    categoryId,
+                    createdAt: Date.now()
+                })
+
+                showToast("Added âœ…")
+                document.getElementById("subName").value = ""
+                document.getElementById("subImage").value = ""
+                document.getElementById("preview").classList.add("hidden")
+                await loadSubCategories()
+            } catch (err) {
+                console.error(err)
+                showToast("Failed to add subcategory")
+            } finally {
+                setLoading(false)
+            }
+        }
+
+        /* LOAD */
+        async function loadSubCategories() {
+            try {
+                const snap = await getDocs(collection(db, "subcategories"))
+                allSubs = snap.docs.map(docSnap => ({ ...docSnap.data(), id: docSnap.id }))
+                    .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")))
+                renderSubs(allSubs)
+            } catch (error) {
+                console.error(error)
+                document.getElementById("subCategoryList").innerHTML = '<p class="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">Could not load subcategories. Refresh to try again.</p>'
+            }
+        }
+
+        /* RENDER */
+        function renderSubs(list) {
+
+            const box = document.getElementById("subCategoryList")
+
+            box.innerHTML = `
+<div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"></div>
+`
+
+            const grid = box.firstElementChild
+
+            list.forEach(s => {
+
+                const categoryName = categoriesMap[s.categoryId] || (Object.values(categoriesMap).some(name => String(name).toLowerCase() === String(s.categoryId || "").toLowerCase()) ? s.categoryId : "Unassigned")
+
+                grid.innerHTML += `
+<div class="bg-white rounded-xl p-3 shadow-sm relative">
+
+<button type="button" onclick="deleteSub('${escapeHtml(s.id)}')"
+class="absolute right-2 top-2 rounded-md p-2 text-rose-700 hover:bg-rose-50" aria-label="Delete ${escapeHtml(s.name || "subcategory")}">
+<i class="fa-solid fa-trash"></i>
+</button>
+
+<img src="${escapeHtml(s.image || "")}" alt="" loading="lazy" class="mx-auto mb-2 h-16 w-16 object-contain" onerror="this.style.visibility='hidden'">
+
+<p class="break-words text-center text-sm font-medium">${escapeHtml(s.name || "Unnamed subcategory")}</p>
+
+<p class="text-[10px] text-gray-500 text-center mt-1">
+${escapeHtml(categoryName)}
+</p>
+
+</div>
+`
+            })
+        }
+
+        /* DELETE */
+        window.deleteSub = async function (id) {
+            const subcategory = allSubs.find(item => item.id === id)
+            if (!confirm(`Delete ${subcategory?.name || "this subcategory"}?`)) return
+
+            setLoading(true, 'Deleting subcategory...')
+            try {
+                await deleteDoc(doc(db, "subcategories", id))
+                try {
+                    const cleanup = await deleteMediaIfUnused(subcategory?.image)
+                    if (cleanup.stillReferenced) showToast('Deleted; image kept because another record still uses it')
+                } catch (imageError) { console.error('Subcategory deleted, but image cleanup failed:', imageError); showToast('Deleted, but image cleanup failed; retry cleanup later') }
+                showToast("Deleted ðŸ—‘")
+                await loadSubCategories()
+            } catch (err) {
+                console.error(err)
+                showToast("Failed to delete subcategory")
+            } finally {
+                setLoading(false)
+            }
+        }
+
+        /* SEARCH */
+        window.filterSub = function () {
+            const q = document.getElementById("searchInput").value.toLowerCase()
+            const filtered = allSubs.filter(s => String(s.name || "").toLowerCase().includes(q))
+            renderSubs(filtered)
+        }
+
+        async function initializePage() {
+            await loadCategories()
+            await loadSubCategories()
+        }
+
+        initializePage()
+
+    </script>
+
+  <script type="module" src="./auth-guard.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,329 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Admin Banner Manager</title>
+    <link rel="stylesheet" href="style.css">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        #globalLoader {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 80;
+        }
+
+        #globalLoader.hidden { display: none; }
+
+        #globalLoader .loader {
+            width: 3rem;
+            height: 3rem;
+            border: 6px solid rgba(255,255,255,0.25);
+            border-top-color: #ffffff;
+            border-radius: 9999px;
+            animation: spin 1s linear infinite;
+        }
+
+        #globalLoader p {
+            color: white;
+            margin-top: 1rem;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+
+  <style>html:not([data-auth-ready="true"]) body{visibility:hidden}</style>
+<link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icons/mediginis-admin-192.png">
+    <link rel="apple-touch-icon" href="icons/mediginis-admin-192.png">
+</head>
+
+
+<body class="bg-gray-100 min-h-screen">
+    <div id="globalLoader" class="hidden">
+        <div class="text-center">
+            <div class="loader"></div>
+            <p id="globalLoaderText">Loadingâ€¦</p>
+        </div>
+    </div>
+
+
+    <!-- HEADER -->
+
+    <div class="bg-gradient-to-r from-indigo-600 to-purple-600 text-white p-4 flex justify-between items-center">
+
+        <h1 class="font-bold text-lg">
+            Mediginis Admin
+        </h1>
+
+        <button onclick="logout()" class="bg-white text-indigo-600 px-3 py-1 rounded">
+            Logout
+        </button>
+
+    </div>
+
+
+
+    <!-- NAVIGATION -->
+
+    <div class="bg-white border-b flex overflow-x-auto">
+
+        <a href="index.html" class="px-4 py-3 font-semibold text-indigo-600">
+            Dashboard
+        </a>
+
+        <a href="prescriptions.html" class="px-4 py-3">
+            P-Orders
+        </a>
+        <a href="medicinesOrders.html" class="px-4 py-3">
+            M-Orders
+        </a>
+        <a href="t-orders.html" class="px-4 py-3">T-Orders</a>
+        <a href="tests.html" class="px-4 py-3">Tests</a>
+
+        <a href="medicines.html" class="px-4 py-3">
+            Medicines
+        </a>
+
+        <a href="categories.html" class="px-4 py-3">
+            Categories
+        </a>
+        <a href="sub-categories.html" class="px-4 py-3">
+            SubCategories
+        </a>
+
+        <a href="managestocks.html" class="px-4 py-3">Manage Stocks</a>
+        <a href="users.html" class="px-4 py-3">Users</a>
+        <a href="notification.html" class="px-4 py-3">Notifications</a>
+
+        <a href="banners.html" class="px-4 py-3">
+            Banners
+        </a>
+
+    </div>
+
+
+
+    <div class="max-w-6xl mx-auto p-6">
+
+        <!-- INFO -->
+
+        <div class="bg-yellow-50 border border-yellow-200 p-4 rounded-lg mb-6">
+
+            <p class="text-sm text-yellow-800">
+
+                âš  These banners are used on the <b>Homepage Sliding Banner</b>.
+                You can upload <b>offer banners</b>, promotions, or medicine campaigns here.
+
+            </p>
+
+        </div>
+
+
+
+        <!-- ADD BANNER -->
+
+        <div class="bg-white p-6 rounded-xl shadow mb-8">
+
+            <h2 class="text-lg font-semibold mb-4">
+                Add Banner
+            </h2>
+
+            <label class="block text-sm mb-2">
+                Upload Image
+            </label>
+
+            <input type="file" id="bannerFile" class="w-full border p-2 rounded mb-4">
+
+            <label class="block text-sm mb-2">
+                OR Image URL
+            </label>
+
+            <input id="bannerURL" placeholder="https://image-link.com/banner.jpg"
+                class="w-full border p-3 rounded mb-4">
+
+            <label class="block text-sm mb-2">
+                Click Link
+            </label>
+
+            <input id="bannerLink" placeholder="example: medicine.html?id=123" class="w-full border p-3 rounded mb-4">
+
+            <button onclick="addBanner()" class="bg-green-600 text-white px-6 py-3 rounded-lg">
+
+                Add Banner
+
+            </button>
+
+        </div>
+
+
+
+        <!-- BANNER LIST -->
+
+        <div class="bg-white p-6 rounded-xl shadow">
+
+            <h2 class="text-lg font-semibold mb-6">
+                Current Homepage Banners
+            </h2>
+
+            <div id="bannerList" class="space-y-4">
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <script type="module">
+        import { deleteMediaIfUnused } from './cloudinary-client.js'
+        import { uploadAppwriteMedia } from './appwrite-media-client.js'
+
+        import { initializeApp }
+            from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"
+
+        import {
+            getFirestore,
+            collection,
+            addDoc,
+            getDocs,
+            deleteDoc,
+            doc,
+            getDoc
+        }
+            from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"
+
+
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAnbCvZ0q1qVVpIzPb_0ql87eTz8CmVMho",
+            authDomain: "mediginis-6a93c.firebaseapp.com",
+            projectId: "mediginis-6a93c",
+            storageBucket: "mediginis-6a93c.firebasestorage.app",
+            messagingSenderId: "995354962325",
+            appId: "1:995354962325:web:5bb50a46d16a3d2497ae9c",
+            measurementId: "G-B2E67R8C3P"
+        };
+
+        const app = initializeApp(firebaseConfig)
+
+        const db = getFirestore(app)
+
+        function escapeHtml(value) {
+            return String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char])
+        }
+
+        function setLoading(isLoading, message = 'Working...') {
+            const loader = document.getElementById('globalLoader')
+            const text = document.getElementById('globalLoaderText')
+            loader.classList.toggle('hidden', !isLoading)
+            text.textContent = message
+        }
+
+
+        /* LOAD BANNERS */
+
+        async function loadBanners() {
+            setLoading(true, 'Loading banners...')
+            try {
+                const snap = await getDocs(collection(db, "banners"))
+                const container = document.getElementById("bannerList")
+                const banners = snap.docs.map(item => ({ ...item.data(), id: item.id }))
+                container.innerHTML = banners.length ? banners.map(banner => `
+                    <article class="flex flex-col gap-4 rounded-lg border border-slate-200 p-4 sm:flex-row sm:items-center">
+                        <img src="${escapeHtml(banner.image || "")}" alt="Banner preview" loading="lazy" class="h-20 w-36 rounded-md border border-slate-200 object-cover" onerror="this.style.visibility='hidden'">
+                        <div class="min-w-0 flex-1">
+                            <p class="break-all text-sm font-medium text-slate-800">Link: ${escapeHtml(banner.link || "No click-through link")}</p>
+                            <a class="mt-1 inline-block text-xs text-emerald-800 underline" href="${escapeHtml(banner.image || "#")}" target="_blank" rel="noopener">Open image</a>
+                        </div>
+                        <button type="button" onclick="deleteBanner('${escapeHtml(banner.id)}')" class="rounded-md border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">Delete</button>
+                    </article>`).join("") : '<p class="py-8 text-center text-sm text-slate-500">No banners yet.</p>'
+            } catch (error) {
+                console.error(error)
+                document.getElementById("bannerList").innerHTML = '<p class="py-8 text-center text-rose-700">Could not load banners. Refresh to try again.</p>'
+            } finally {
+                setLoading(false)
+            }
+        }
+
+        loadBanners()
+
+
+
+        /* ADD BANNER */
+
+        window.addBanner = async function () {
+            setLoading(true, 'Saving banner...')
+            try {
+                const file = document.getElementById("bannerFile").files[0]
+                const url = document.getElementById("bannerURL").value.trim()
+                const link = document.getElementById("bannerLink").value.trim()
+                let imageURL = url
+
+                if (file) {
+                    imageURL = await uploadAppwriteMedia(file)
+                }
+
+                if (!imageURL) {
+                    alert("Upload an image or add an image URL.")
+                    return
+                }
+                await addDoc(collection(db, "banners"), {
+                    image: imageURL,
+                    link: link
+                })
+
+                document.getElementById("bannerFile").value = ""
+                document.getElementById("bannerURL").value = ""
+                document.getElementById("bannerLink").value = ""
+
+                await loadBanners()
+            } catch (err) {
+                console.error(err)
+                alert('Failed to add banner. Please try again.')
+            } finally {
+                setLoading(false)
+            }
+        }
+
+
+
+        /* DELETE */
+
+        window.deleteBanner = async function (id) {
+            if (!confirm("Delete this banner?")) return
+            setLoading(true, 'Deleting banner...')
+            try {
+                const bannerSnap = await getDoc(doc(db, "banners", id))
+                const banner = bannerSnap.data()
+                await deleteDoc(doc(db, "banners", id))
+                try {
+                    const cleanup = await deleteMediaIfUnused(banner?.image)
+                    if (cleanup.stillReferenced) alert('Banner deleted. The image stays because another Firebase record still uses it.')
+                } catch (imageError) { console.error('Banner deleted, but image cleanup failed:', imageError); alert('Banner deleted, but its image could not be removed. Retry the delete or clean up unused images.') }
+                await loadBanners()
+            } catch (err) {
+                console.error(err)
+                alert('Failed to delete banner. Please try again.')
+            } finally {
+                setLoading(false)
+            }
+        }
+
+    </script>
+
+  <script type="module" src="./auth-guard.js"></script>
+</body>
+
+</html>

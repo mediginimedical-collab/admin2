@@ -1,0 +1,599 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+
+    <title>Medicines - Mediginis Admin</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        #globalLoader { position: fixed; inset: 0; background: rgba(15,23,42,0.65); display: flex; align-items: center; justify-content: center; z-index: 60; }
+        #globalLoader.hidden { display: none; }
+        #globalLoader .loader { width: 3rem; height: 3rem; border: 6px solid rgba(255,255,255,0.25); border-top-color: #ffffff; border-radius: 9999px; animation: spin 1s linear infinite; }
+        #globalLoader p { color: white; margin-top: 1rem; text-align: center; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+  <style>html:not([data-auth-ready="true"]) body{visibility:hidden}</style>
+<link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icons/mediginis-admin-192.png">
+    <link rel="apple-touch-icon" href="icons/mediginis-admin-192.png">
+</head>
+
+<body class="bg-slate-50 min-h-screen font-sans">
+    <div id="globalLoader" class="hidden">
+        <div class="text-center">
+            <div class="loader"></div>
+            <p id="globalLoaderText">Working...</p>
+        </div>
+    </div>
+
+    <!-- HEADER -->
+
+    <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
+        <div class="mx-auto flex max-w-screen-2xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+            <div>
+                <p class="text-xs font-semibold uppercase tracking-wide text-emerald-700">Mediginis / Catalog</p>
+                <h1 class="text-lg font-bold text-slate-900">Medicine inventory</h1>
+            </div>
+            <a href="index.html" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Dashboard</a>
+        </div>
+    </header>
+
+    <nav class="sticky top-[57px] z-30 flex overflow-x-auto whitespace-nowrap border-b border-slate-200 bg-white" aria-label="Admin navigation">
+        <a href="index.html" class="px-4 py-3 text-sm text-slate-600">Dashboard</a>
+        <a href="prescriptions.html" class="px-4 py-3 text-sm text-slate-600">P-Orders</a>
+        <a href="medicinesOrders.html" class="px-4 py-3 text-sm text-slate-600">M-Orders</a>
+        <a href="t-orders.html" class="px-4 py-3 text-sm text-slate-600">T-Orders</a>
+        <a href="medicines.html" aria-current="page" class="border-b-2 border-emerald-700 px-4 py-3 text-sm font-semibold text-emerald-800">Medicines</a>
+        <a href="categories.html" class="px-4 py-3 text-sm text-slate-600">Categories</a>
+        <a href="sub-categories.html" class="px-4 py-3 text-sm text-slate-600">Subcategories</a>
+        <a href="managestocks.html" class="px-4 py-3 text-sm text-slate-600">Stock</a>
+        <a href="tests.html" class="px-4 py-3 text-sm text-slate-600">Tests</a>
+        <a href="banners.html" class="px-4 py-3 text-sm text-slate-600">Banners</a>
+    </nav>
+
+    <main class="mx-auto max-w-screen-2xl space-y-5 px-4 py-6 sm:px-6">
+        <section class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-900">Products</h2>
+                <p class="mt-1 text-sm text-slate-500">Find, organize and update your medicine catalog.</p>
+            </div>
+            <p id="inventoryStatus" aria-live="polite" class="text-sm text-slate-500">Loading inventory...</p>
+        </section>
+
+
+        <!-- ADD / EDIT MEDICINE -->
+
+        <details id="medicineForm" class="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+            <summary class="cursor-pointer list-none px-4 py-4 font-semibold text-slate-900 hover:bg-slate-50 sm:px-6">
+                <span id="formTitle">Add a medicine</span>
+                <span class="ml-2 text-sm font-normal text-slate-500">Create a product or expand to edit catalog details</span>
+            </summary>
+            <div class="border-t border-slate-200 p-4 sm:p-6">
+
+            <p>Name</p>
+            <input id="medName" placeholder="Medicine Name" class="border p-3 w-full rounded mb-3">
+
+            <div class="flex gap-3">
+                <div class="flex-1">
+                    <p>MRP</p>
+                    <input id="medMrp" placeholder="MRP" type="number" class="border p-3 w-full rounded mb-3">
+                </div>
+                <div>
+                    <p>Discount</p>
+                    <input id="medDiscount" placeholder="Discount" type="number" class="border p-3 w-full rounded mb-3">
+                </div>
+            </div>
+
+            <div class="flex gap-3">
+                <div class="flex-1">
+                    <p>Category</p>
+                    <select id="categorySelect" class="border p-3 w-full rounded mb-3"></select>
+                </div>
+                <div class="flex-1">
+                    <p>Sub-Category</p>
+                    <select id="subCategorySelect" class="border p-3 w-full rounded mb-3"></select>
+                </div>
+            </div>
+
+
+            <div class="flex gap-3">
+                <div class="flex-1">
+                    <p>In Stock Quantity</p>
+                    <input id="inStockQty" type="number" placeholder="In Stock Quantity"
+                        class="border p-3 w-full rounded mb-3">
+                </div>
+                <div class="flex-1">
+                    <p>Low Stock Threshold</p>
+                    <input id="lowStockThreshold" type="number" placeholder="Low Stock Threshold"
+                        class="border p-3 w-full rounded mb-3">
+                </div>
+            </div>
+
+            <div class="flex gap-3">
+                <div class="flex-1">
+                    <p>Product Quantity</p>
+                    <input id="productQty" type="number" placeholder="Product Quantity"
+                        class="border p-3 w-full rounded mb-3">
+                </div>
+                <div class="flex-1">
+                    <p>Low Stock Threshold</p>
+                    <select name="qtyType" id="qtyType" class="border p-3 w-full rounded mb-3">
+                        <option value="pcs">Pcs</option>
+                        <option value="kg">Kg</option>
+                        <option value="g">g</option>
+                        <option value="l">L</option>
+                        <option value="ml">ml</option>
+                    </select>
+                </div>
+            </div>
+
+            <p>Description</p>
+            <textarea type="text" id="description" placeholder="Description"
+                class="border p-3 w-full rounded mb-3 h-auto"></textarea>
+
+            <p>Expiry Date</p>
+            <input style="text-transform: uppercase;" id="expiryDate" type="date"
+                class="border p-3 w-full rounded mb-3">
+
+            <p>Images</p>
+            <input type="file" id="medImage" class="border p-3 w-full rounded mb-3">
+
+                <div class="flex flex-wrap gap-2">
+                    <button id="saveMedicineBtn" onclick="saveMedicine()" class="rounded-md bg-emerald-700 px-4 py-2 font-semibold text-white hover:bg-emerald-800">Save medicine</button>
+                    <button id="cancelEditBtn" onclick="cancelMedicineEdit()" class="hidden rounded-md border border-slate-300 px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50">Cancel edit</button>
+                </div>
+            </div>
+        </details>
+
+
+
+        <!-- MEDICINE LIST -->
+
+        <section class="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+            <div class="border-b border-slate-200 p-4 sm:p-5">
+                <div class="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                    <div>
+                        <h2 class="font-bold text-slate-900">Catalog</h2>
+                        <p class="mt-1 text-sm text-slate-500">Search by medicine name prefix, then narrow by category.</p>
+                    </div>
+                    <button type="button" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" onclick="refreshMedicines()">Refresh</button>
+                </div>
+                <div class="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(12rem,0.45fr)_minmax(10rem,0.35fr)]">
+                    <label class="block">
+                        <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Medicine name</span>
+                        <input id="searchBox" type="search" autocomplete="off" placeholder="Type the beginning of a name..." class="w-full rounded-md border border-slate-300 px-3 py-2.5 text-sm focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-100">
+                    </label>
+                    <label class="block">
+                        <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Category</span>
+                        <select id="categoryFilter" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-100"><option value="">All categories</option></select>
+                    </label>
+                    <label class="block">
+                        <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Sort by name</span>
+                        <select id="sortOrder" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-100">
+                            <option value="asc">A to Z</option>
+                            <option value="desc">Z to A</option>
+                        </select>
+                    </label>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-[900px] w-full text-left text-sm">
+                    <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                        <tr><th class="px-4 py-3 font-semibold">Medicine</th><th class="px-4 py-3 font-semibold">Category</th><th class="px-4 py-3 font-semibold">Price</th><th class="px-4 py-3 font-semibold">Stock</th><th class="px-4 py-3 font-semibold">Expiry</th><th class="px-4 py-3 text-right font-semibold">Actions</th></tr>
+                    </thead>
+                    <tbody id="medicineList" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+            <footer class="flex flex-col gap-3 border-t border-slate-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                <p id="pageStatus" class="text-sm text-slate-500" aria-live="polite">Loading products...</p>
+                <div class="flex items-center gap-2">
+                    <button id="previousPage" type="button" onclick="changeMedicinePage(-1)" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-40">Previous</button>
+                    <span id="pageNumber" class="min-w-16 text-center text-sm font-medium text-slate-700">Page 1</span>
+                    <button id="nextPage" type="button" onclick="changeMedicinePage(1)" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-40">Next</button>
+                </div>
+            </footer>
+        </section>
+
+    </main>
+
+
+
+    <script type="module">
+        import { deleteMediaIfUnused } from './cloudinary-client.js'
+        import { uploadAppwriteMedia } from './appwrite-media-client.js'
+
+        import { initializeApp }
+            from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"
+
+        import {
+            getFirestore,
+            collection,
+            addDoc,
+            getDocs,
+            deleteDoc,
+            doc,
+            updateDoc,
+            query,
+            orderBy,
+            limit,
+            startAfter,
+            startAt,
+            endAt,
+            where
+        }
+            from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"
+
+
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAnbCvZ0q1qVVpIzPb_0ql87eTz8CmVMho",
+            authDomain: "mediginis-6a93c.firebaseapp.com",
+            projectId: "mediginis-6a93c",
+            storageBucket: "mediginis-6a93c.firebasestorage.app",
+            messagingSenderId: "995354962325",
+            appId: "1:995354962325:web:5bb50a46d16a3d2497ae9c",
+            measurementId: "G-B2E67R8C3P"
+        };
+
+        const app = initializeApp(firebaseConfig)
+
+        const db = getFirestore(app)
+
+        const PAGE_SIZE = 50
+        let medicines = []
+        let editId = null
+        let currentPage = 0
+        let pageCursors = [null]
+        let hasNextPage = false
+        let searchTimer
+        let loadSequence = 0
+
+
+
+        /* APPWRITE UPLOAD */
+
+        async function uploadImage(file) {
+            return uploadAppwriteMedia(file)
+        }
+
+        function setLoading(isLoading, message = 'Working...') {
+            const loader = document.getElementById('globalLoader')
+            const text = document.getElementById('globalLoaderText')
+            loader.classList.toggle('hidden', !isLoading)
+            text.textContent = message
+            document.querySelectorAll('button, input, select, textarea').forEach(el => {
+                if (el.id !== 'globalLoader') el.disabled = isLoading
+            })
+        }
+
+
+        /* LOAD CATEGORIES */
+
+        async function loadCategories() {
+
+            const snap = await getDocs(collection(db, "categories"))
+            const categories = []
+            categorySelect.innerHTML = '<option value="">Select category</option>'
+            categoryFilter.innerHTML = '<option value="">All categories</option>'
+            snap.forEach(doc => {
+                const c = doc.data()
+                categories.push(c.name)
+            })
+            categories.filter(Boolean).sort((a, b) => a.localeCompare(b)).forEach(name => {
+                const safeName = escapeHtml(name)
+                categorySelect.insertAdjacentHTML("beforeend", `<option value="${safeName}">${safeName}</option>`)
+                categoryFilter.insertAdjacentHTML("beforeend", `<option value="${safeName}">${safeName}</option>`)
+            })
+        }
+
+        loadCategories()
+
+
+
+        /* LOAD SUB CATEGORIES */
+
+        async function loadSubCategories() {
+
+            const snap = await getDocs(collection(db, "subcategories"))
+
+            snap.forEach(doc => {
+
+                const sc = doc.data()
+
+                const safeName = escapeHtml(sc.name || "")
+                subCategorySelect.insertAdjacentHTML("beforeend", `<option value="${safeName}">${safeName}</option>`)
+
+            })
+
+        }
+
+        loadSubCategories()
+
+
+
+        /* LOAD MEDICINES */
+
+        async function loadMedicines(reset = false) {
+            const requestSequence = ++loadSequence
+            if (reset) {
+                currentPage = 0
+                pageCursors = [null]
+            }
+            const status = document.getElementById("inventoryStatus")
+            status.textContent = "Loading inventory..."
+            document.getElementById("previousPage").disabled = true
+            document.getElementById("nextPage").disabled = true
+
+            const constraints = []
+            const selectedCategory = categoryFilter.value
+            const term = searchBox.value.trim()
+            if (selectedCategory) constraints.push(where("category", "==", selectedCategory))
+            constraints.push(orderBy("name", sortOrder.value))
+            if (term && !pageCursors[currentPage]) {
+                constraints.push(sortOrder.value === "asc" ? startAt(term) : startAt(term + "\uf8ff"))
+            }
+            if (term) constraints.push(sortOrder.value === "asc" ? endAt(term + "\uf8ff") : endAt(term))
+            if (pageCursors[currentPage]) constraints.push(startAfter(pageCursors[currentPage]))
+            constraints.push(limit(PAGE_SIZE + 1))
+
+            try {
+                const snap = await getDocs(query(collection(db, "medicines"), ...constraints))
+                if (requestSequence !== loadSequence) return
+                const docs = snap.docs.slice(0, PAGE_SIZE)
+                medicines = docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }))
+                hasNextPage = snap.docs.length > PAGE_SIZE
+                if (hasNextPage && docs.length) pageCursors[currentPage + 1] = docs[docs.length - 1]
+                renderMedicines(medicines)
+                const firstItem = medicines.length ? currentPage * PAGE_SIZE + 1 : 0
+                const lastItem = currentPage * PAGE_SIZE + medicines.length
+                document.getElementById("pageStatus").textContent = medicines.length
+                    ? `Showing ${firstItem}-${lastItem}${hasNextPage ? "+" : ""} products in this result set`
+                    : "No medicines match these filters."
+                document.getElementById("pageNumber").textContent = `Page ${currentPage + 1}`
+                document.getElementById("previousPage").disabled = currentPage === 0
+                document.getElementById("nextPage").disabled = !hasNextPage
+                status.textContent = term || selectedCategory ? `${medicines.length} products on this page` : "Catalog is up to date"
+            } catch (error) {
+                if (requestSequence !== loadSequence) return
+                console.error(error)
+                medicines = []
+                renderMedicines([])
+                status.textContent = "Could not load products. Refresh to try again."
+                const indexUrl = error.message.match(/https:\/\/console\.firebase\.google\.com\/[^\s]+/)?.[0]
+                const pageStatus = document.getElementById("pageStatus")
+                if (indexUrl) {
+                    pageStatus.innerHTML = `This filter needs a Firestore index. <a class="font-semibold text-emerald-700 underline" href="${escapeHtml(indexUrl)}" target="_blank" rel="noopener">Create index</a>`
+                } else {
+                    pageStatus.textContent = "Could not load this result set. Check the connection and try again."
+                }
+            }
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? "").replace(/[&<>"']/g, char => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+            })[char])
+        }
+
+        loadMedicines(true)
+
+
+
+        /* RENDER */
+
+        function renderMedicines(list) {
+            if (!list.length) {
+                medicineList.innerHTML = '<tr><td colspan="6" class="px-4 py-12 text-center text-slate-500">No products found. Try another name or category.</td></tr>'
+                return
+            }
+            medicineList.innerHTML = list.map(m => {
+                const parsedStock = Number.parseInt(m.inStockQty ?? m.stock ?? 0, 10)
+                const stock = Number.isFinite(parsedStock) ? parsedStock : 0
+                const threshold = Number(m.lowStockThreshold || 5)
+                const stockLabel = stock <= 0 ? "Out of stock" : stock <= threshold ? "Low stock" : "In stock"
+                const stockClass = stock <= 0 ? "bg-rose-50 text-rose-700" : stock <= threshold ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-800"
+                return `<tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3"><div class="flex items-center gap-3"><img src="${escapeHtml(m.image || "")}" alt="" loading="lazy" class="h-11 w-11 rounded-md border border-slate-200 bg-white object-contain" onerror="this.style.visibility='hidden'"><div class="min-w-0"><p class="max-w-sm truncate font-semibold text-slate-900">${escapeHtml(m.name || "Unnamed medicine")}</p><p class="text-xs text-slate-500">${escapeHtml(m.subCategory || "No subcategory")} Â· ${escapeHtml(m.productQty || "-")} ${escapeHtml(m.qtyType || "")}</p></div></div></td>
+                    <td class="px-4 py-3"><p class="text-slate-800">${escapeHtml(m.category || "Uncategorized")}</p><p class="text-xs text-slate-500">${Number(m.discount || 0)}% discount</p></td>
+                    <td class="whitespace-nowrap px-4 py-3 font-medium text-slate-800">â‚¹${escapeHtml(m.mrp || "0")}</td>
+                    <td class="whitespace-nowrap px-4 py-3"><span class="rounded-full px-2.5 py-1 text-xs font-semibold ${stockClass}">${escapeHtml(stockLabel)} Â· ${stock}</span></td>
+                    <td class="whitespace-nowrap px-4 py-3 text-slate-600">${escapeHtml(m.exp || "Not set")}</td>
+                    <td class="whitespace-nowrap px-4 py-3 text-right"><button type="button" onclick="editMedicine('${escapeHtml(m.id)}')" class="rounded-md border border-slate-300 px-2.5 py-1.5 font-semibold text-slate-700 hover:bg-white">Edit</button> <button type="button" onclick="deleteMedicine('${escapeHtml(m.id)}')" class="rounded-md px-2.5 py-1.5 font-semibold text-rose-700 hover:bg-rose-50">Delete</button></td>
+                </tr>`
+            }).join("")
+        }
+
+
+
+        /* SEARCH */
+
+        window.searchMedicines = function () {
+            clearTimeout(searchTimer)
+            searchTimer = setTimeout(() => loadMedicines(true), 300)
+        }
+
+        searchBox.addEventListener("input", window.searchMedicines)
+        categoryFilter.addEventListener("change", () => loadMedicines(true))
+        sortOrder.addEventListener("change", () => loadMedicines(true))
+        window.refreshMedicines = () => loadMedicines(true)
+        window.changeMedicinePage = function (direction) {
+            const target = currentPage + direction
+            if (target < 0 || (direction > 0 && !hasNextPage)) return
+            currentPage = target
+            loadMedicines()
+        }
+
+
+
+        /* EDIT */
+
+        window.editMedicine = function (id) {
+
+            const m = medicines.find(x => x.id === id)
+            if (!m) return
+
+            medName.value = m.name
+            medMrp.value = m.mrp
+            medDiscount.value = m.discount
+            categorySelect.value = m.category
+            subCategorySelect.value = m.subCategory
+            inStockQty.value = m.inStockQty
+            lowStockThreshold.value = m.lowStockThreshold
+            productQty.value = m.productQty
+            qtyType.value = m.qtyType
+            expiryDate.value = m.exp
+            description.value = m.description
+            editId = id
+            document.getElementById("formTitle").textContent = `Editing ${m.name || "medicine"}`
+            document.getElementById("saveMedicineBtn").textContent = "Save changes"
+            document.getElementById("cancelEditBtn").classList.remove("hidden")
+            document.getElementById("medicineForm").open = true
+
+            window.scrollTo(0, 0)
+
+        }
+
+        window.cancelMedicineEdit = function () {
+            editId = null
+            medName.value = ""
+            medMrp.value = ""
+            medDiscount.value = ""
+            categorySelect.value = ""
+            subCategorySelect.value = ""
+            inStockQty.value = ""
+            lowStockThreshold.value = ""
+            productQty.value = ""
+            qtyType.value = "pcs"
+            expiryDate.value = ""
+            description.value = ""
+            medImage.value = ""
+            document.getElementById("formTitle").textContent = "Add a medicine"
+            document.getElementById("saveMedicineBtn").textContent = "Save medicine"
+            document.getElementById("cancelEditBtn").classList.add("hidden")
+        }
+
+
+
+        /* SAVE */
+
+        window.saveMedicine = async function () {
+            setLoading(true, editId ? 'Updating medicine...' : 'Saving medicine...')
+            try {
+                const name = medName.value.trim()
+                if (!name) {
+                    alert("Enter a medicine name.")
+                    return
+                }
+                const mrp = medMrp.value
+                const discount = medDiscount.value
+                const category = categorySelect.value
+                const subCategory = subCategorySelect.value
+                const stockQty = document.getElementById("inStockQty").value
+                const lowStock = document.getElementById("lowStockThreshold").value
+                const productQty = document.getElementById("productQty").value
+                const qtyType = document.getElementById("qtyType").value
+                const description = document.getElementById("description").value
+                const exp = expiryDate.value
+
+                const file = medImage.files[0]
+                let image = null
+
+                if (file) {
+                    image = await uploadImage(file)
+                }
+
+                if (editId) {
+                    const data = {
+                        name,
+                        mrp,
+                        discount,
+                        inStockQty: stockQty,
+                        lowStockThreshold: lowStock,
+                        productQty,
+                        qtyType,
+                        category,
+                        subCategory,
+                        description,
+                        exp
+                    }
+
+                    if (image) data.image = image
+
+                    const oldImage = medicines.find(item => item.id === editId)?.image
+                    await updateDoc(doc(db, "medicines", editId), data)
+                    if (image && oldImage && oldImage !== image) {
+                        try { await deleteMediaIfUnused(oldImage) }
+                        catch (imageError) { console.error('Medicine updated, but old image cleanup failed:', imageError); alert('Medicine updated, but its old image could not be removed. Retry cleanup later.') }
+                    }
+                    alert("Medicine updated")
+                } else {
+                    if (!file) {
+                        alert("Please upload an image for the new medicine.")
+                        return
+                    }
+
+                    const imageUrl = image || await uploadImage(file)
+                    await addDoc(collection(db, "medicines"), {
+                        name,
+                        mrp,
+                        discount,
+                        inStockQty: stockQty,
+                        lowStockThreshold: lowStock,
+                        exp,
+                        category,
+                        productQty,
+                        description,
+                        qtyType,
+                        subCategory,
+                        image: imageUrl
+                    })
+
+                    alert("Medicine added")
+                }
+
+                window.cancelMedicineEdit()
+                document.getElementById("medicineForm").open = false
+                await loadMedicines(true)
+            } catch (err) {
+                console.error(err)
+                alert("Failed to save medicine. Please try again.")
+            } finally {
+                setLoading(false)
+            }
+        }
+
+
+
+        /* DELETE */
+
+        window.deleteMedicine = async function (id) {
+            if (!confirm("Delete medicine?")) return
+
+            setLoading(true, 'Deleting medicine...')
+            try {
+                const medicine = medicines.find(item => item.id === id)
+                await deleteDoc(doc(db, "medicines", id))
+                try {
+                    const cleanup = await deleteMediaIfUnused(medicine?.image)
+                    if (cleanup.stillReferenced) alert('Medicine deleted. The image stays because another Firebase record still uses it.')
+                } catch (imageError) { console.error('Medicine deleted, but image cleanup failed:', imageError); alert('Medicine deleted, but its image could not be removed. Retry the delete or clean up unused images.') }
+                await loadMedicines(true)
+            } catch (err) {
+                console.error(err)
+                alert("Failed to delete medicine. Please try again.")
+            } finally {
+                setLoading(false)
+            }
+        }
+
+    </script>
+
+  <script type="module" src="./auth-guard.js"></script>
+</body>
+
+</html>

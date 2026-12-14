@@ -1,0 +1,1096 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+
+    <title>Prescription Order Editor - Mediginis</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
+        integrity="sha512-..." crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+    <style>
+        @media print {
+            @page {
+                margin: 0;
+                size: A4;
+            }
+
+            body {
+                margin: 0;
+            }
+
+            /* Hide URL and page number */
+            .no-print,
+            footer,
+            .print-footer {
+                display: none !important;
+            }
+        }
+
+        #globalLoader {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 80;
+        }
+
+        #globalLoader.hidden { display: none; }
+
+        #globalLoader .loader {
+            width: 3rem;
+            height: 3rem;
+            border: 6px solid rgba(255,255,255,0.25);
+            border-top-color: #ffffff;
+            border-radius: 9999px;
+            animation: spin 1s linear infinite;
+        }
+
+        #globalLoader p {
+            color: white;
+            margin-top: 1rem;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+
+  <style>html:not([data-auth-ready="true"]) body{visibility:hidden}</style>
+<link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icons/mediginis-admin-192.png">
+    <link rel="apple-touch-icon" href="icons/mediginis-admin-192.png">
+</head>
+
+<body class="bg-gray-100 font-sans">
+    <div id="globalLoader" class="hidden">
+        <div class="text-center">
+            <div class="loader"></div>
+            <p id="globalLoaderText">Working...</p>
+        </div>
+    </div>
+
+
+    <!-- HEADER -->
+    <div
+        class="bg-gradient-to-r from-indigo-600 to-purple-600 text-white p-4 flex justify-between items-center no-print">
+
+        <h1 class="font-bold text-lg">
+            Mediginis Admin
+        </h1>
+
+        <button onclick="logout()" class="bg-white text-indigo-600 px-3 py-1 rounded">
+            Logout
+        </button>
+
+    </div>
+
+    <!-- NAV -->
+    <div class="bg-white border-b flex overflow-x-auto no-print">
+
+        <a href="index.html" class="px-4 py-3 font-semibold text-indigo-600">
+            Dashboard
+        </a>
+
+        <a href="prescriptions.html" class="px-4 py-3">
+            P-Orders
+        </a>
+        <a href="medicinesOrders.html" class="px-4 py-3">
+            M-Orders
+        </a>
+        <a href="t-orders.html" class="px-4 py-3">T-Orders</a>
+        <a href="tests.html" class="px-4 py-3">Tests</a>
+
+        <a href="medicines.html" class="px-4 py-3">
+            Medicines
+        </a>
+
+        <a href="categories.html" class="px-4 py-3">
+            Categories
+        </a>
+        <a href="sub-categories.html" class="px-4 py-3">
+            SubCategories
+        </a>
+
+        <a href="managestocks.html" class="px-4 py-3">Manage Stocks</a>
+        <a href="users.html" class="px-4 py-3">Users</a>
+        <a href="notification.html" class="px-4 py-3">Notifications</a>
+
+        <a href="banners.html" class="px-4 py-3">
+            Banners
+        </a>
+
+    </div>
+
+    <div class="max-w-6xl mx-auto p-4 no-print">
+
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-xl font-bold">
+                Prescription Order Editor
+            </h2>
+
+            <a href="prescriptions.html" class="bg-gray-200 px-4 py-2 rounded-lg">
+                Back
+            </a>
+        </div>
+
+
+        <!-- ORDER INFO -->
+        <div id="orderInfo" class="bg-white p-4 rounded-xl shadow mb-6">
+            <p class="text-gray-500">Loading order...</p>
+
+
+
+        </div>
+
+
+        <!-- PRESCRIPTION IMAGES -->
+
+        <div class="bg-white p-4 rounded-xl shadow mb-4">
+
+            <h2 class="font-bold mb-3">
+                Prescription Images
+            </h2>
+
+            <div id="orderImages" class="flex gap-3 flex-wrap"></div>
+
+        </div>
+
+
+
+
+
+
+
+        <!-- PRESCRIPTION IMAGE -->
+        <div id="prescriptionImageBox" class="bg-white p-4 rounded-xl shadow mb-6 hidden">
+            <h3 class="font-bold mb-3">Prescription Image</h3>
+            <img id="prescriptionImage" src="" class="w-full max-h-[500px] object-contain rounded-xl border">
+        </div>
+
+        <!-- ADD MEDICINE -->
+        <div class="bg-white p-4 rounded-xl shadow mb-6">
+
+            <h3 class="font-bold mb-4">Add Medicines</h3>
+
+            <div class="grid md:grid-cols-3 gap-3">
+
+                <div class="relative">
+                    <label class="text-sm text-gray-600">Search Medicine</label>
+                    <input id="medicineSearch" type="text" placeholder="Type medicine name..."
+                        class="border p-3 w-full rounded-lg mt-1">
+
+                    <!-- Search Result -->
+                    <div id="searchResults"
+                        class="absolute z-50 bg-white border rounded-lg shadow mt-1 w-full max-h-60 overflow-y-auto hidden">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="text-sm text-gray-600">Selected Medicine</label>
+                    <input id="selectedMedicine" type="text" readonly placeholder="Selected medicine"
+                        class="border p-3 w-full rounded-lg mt-1 bg-gray-50">
+                </div>
+
+                <div>
+                    <label class="text-sm text-gray-600">Quantity</label>
+                    <input id="medicineQty" type="number" min="1" value="1" placeholder="Qty"
+                        class="border p-3 w-full rounded-lg mt-1">
+                </div>
+
+            </div>
+
+            <div class="mt-4 flex gap-3">
+                <button onclick="addMedicineToOrder()"
+                    class="bg-indigo-600 text-white px-5 py-3 rounded-lg font-semibold">
+                    Add Medicine
+                </button>
+
+                <button onclick="clearMedicineSelection()"
+                    class="bg-gray-200 text-gray-700 px-5 py-3 rounded-lg font-semibold">
+                    Clear
+                </button>
+            </div>
+
+        </div>
+
+        <!-- ADDED MEDICINES -->
+        <div class="bg-white p-4 rounded-xl shadow mb-6">
+
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-bold">Added Medicines</h3>
+                <p class="text-sm text-gray-500">Stock auto-manage on confirm</p>
+            </div>
+
+            <div id="addedMedicines" class="space-y-3">
+                <p class="text-gray-400">No medicines added yet</p>
+            </div>
+
+            <div class="mt-6 flex justify-between">
+                <button id="confirmBtn" onclick="confirmPrescriptionOrder()"
+                    class="bg-green-600 text-white px-6 py-3 rounded-lg font-semibold">
+                    <p id="ct">Confirm Order</p>
+                    <i id="spinicon" class="fa-solid fa-spinner fa-spin hidden" style="color: rgb(255, 255, 255);"></i>
+                </button>
+                <button id="markAsDeliveredd" onclick="markAsDelivered()"
+                    class="bg-green-600 text-white px-6 py-3 rounded-lg font-semibold">
+                    Mark as Delivered
+                </button>
+                <button id="cancell" onclick="cancel()"
+                    class="bg-red-600 text-white px-6 py-3 rounded-lg font-semibold">
+                    Cancel Order
+                </button>
+            </div>
+
+        </div>
+
+        <!-- IMAGE ZOOM -->
+
+        <div id="imageModal" class="fixed inset-0 bg-black bg-opacity-90 hidden flex items-center justify-center">
+
+            <img id="zoomImage" class="max-w-full max-h-full rounded">
+
+        </div>
+
+    </div>
+
+    <!-- STATUS POPUP -->
+    <div id="statusPopup" class="fixed inset-0 bg-black/40 hidden items-center justify-center z-[9999] px-4">
+
+        <div id="statusPopupBox"
+            class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 text-center scale-90 opacity-0 transition-all duration-300">
+
+            <div id="statusIconWrap"
+                class="w-20 h-20 mx-auto rounded-full flex items-center justify-center mb-4 bg-green-100">
+                <div id="statusIcon"
+                    class="w-14 h-14 rounded-full bg-green-500 text-white flex items-center justify-center text-3xl">
+                    âœ“
+                </div>
+            </div>
+
+            <h2 id="statusTitle" class="text-2xl font-bold text-gray-800">
+                Success
+            </h2>
+
+            <p id="statusMessage" class="text-gray-500 mt-2 text-sm leading-relaxed">
+                Action completed successfully.
+            </p>
+
+            <button onclick="closeStatusPopup()"
+                class="mt-6 bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-xl font-semibold w-full transition">
+                OK
+            </button>
+
+        </div>
+    </div>
+
+
+
+
+
+    <!-- PRINT BILL -->
+    <div id="printBill" class="print-bill bg-white p-8 max-w-md mx-auto mt-10 shadow-xl">
+        <h1 class="text-3xl font-bold text-center text-indigo-700 mb-1">Mediginis</h1>
+        <p class="text-center text-sm text-gray-600">Prescription Order Bill</p>
+        <hr class="my-6">
+        <div id="billContent" class="text-sm"></div>
+        <p class="text-center text-xs text-gray-500 mt-12">Thank You For Choosing Mediginis!</p>
+    </div>
+
+    <script type="module">
+
+        import { initializeApp }
+            from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"
+
+        import {
+            getFirestore,
+            collection,
+            getDocs,
+            query,
+            where,
+            doc,
+            getDoc,
+            updateDoc,
+            serverTimestamp
+        }
+            from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"
+
+        import {
+            getAuth,
+            signOut
+        }
+            from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js"
+
+
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAnbCvZ0q1qVVpIzPb_0ql87eTz8CmVMho",
+            authDomain: "mediginis-6a93c.firebaseapp.com",
+            projectId: "mediginis-6a93c",
+            storageBucket: "mediginis-6a93c.firebasestorage.app",
+            messagingSenderId: "995354962325",
+            appId: "1:995354962325:web:5bb50a46d16a3d2497ae9c",
+            measurementId: "G-B2E67R8C3P"
+        };
+
+        const app = initializeApp(firebaseConfig)
+        const db = getFirestore(app)
+        const auth = getAuth(app)
+
+        const urlParams = new URLSearchParams(window.location.search)
+        const orderId = urlParams.get("id")
+
+        let allMedicines = []
+        let selectedMedicineData = null
+        let addedMedicines = []
+        let currentOrder = null
+
+        function setLoading(isLoading, message = 'Working...') {
+            const loader = document.getElementById('globalLoader')
+            const text = document.getElementById('globalLoaderText')
+            loader.classList.toggle('hidden', !isLoading)
+            text.textContent = message
+        }
+
+        /* LOAD ORDER */
+        async function loadOrder() {
+
+            if (!orderId) {
+                alert("Order ID not found")
+                window.location.href = "prescriptions.html"
+                return
+            }
+
+            const orderRef = doc(db, "prescriptions", orderId)
+            const orderSnap = await getDoc(orderRef)
+
+            if (!orderSnap.exists()) {
+                alert("Prescription order not found")
+                window.location.href = "prescriptions.html"
+                return
+            }
+
+            currentOrder = { id: orderSnap.id, ...orderSnap.data() }
+
+            let phone = "Not found"
+
+            try {
+                const userQuery = query(
+                    collection(db, "users"),
+                    where("uid", "==", currentOrder.uid)
+                )
+
+                const userSnap = await getDocs(userQuery)
+
+                if (!userSnap.empty) {
+                    userSnap.forEach(d => {
+                        phone = d.data().phone || "Not found"
+                    })
+                }
+            } catch (err) {
+                console.log("User fetch error:", err)
+            }
+
+            document.getElementById("orderInfo").innerHTML = `
+                <div class="grid md:grid-cols-2 gap-4">
+                    <div>
+                        <p class="font-semibold text-lg">${currentOrder.email || "No Email"}</p>
+                        <p class="text-sm text-gray-500 mt-1">Phone: ${phone}</p>
+                        <p class="text-sm text-gray-500 mt-1">Address: ${currentOrder.address || "No Address"}</p>
+                        <p class="text-sm text-gray-500 mt-1">Status: 
+                            <span class="bg-yellow-100 text-yellow-700 px-2 py-1 rounded text-xs">
+                                ${currentOrder.status || "Pending"}
+                            </span>
+                        </p>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-500">Order ID</p>
+                        <p class="font-medium break-all mb-4">${currentOrder.id}</p>
+
+                    </div>
+
+                        <a href="tel:${phone}" class="text-white bg-red-500 py-4 rounded-2xl font-semibold text-center">Call Customer</a>
+
+                                    <button onclick="printBill()" class="bg-black text-white w-full py-4 rounded-2xl font-semibold">ðŸ–¨ Print
+                    Bill</button>
+                </div>
+            `
+
+            if (currentOrder.image) {
+                document.getElementById("prescriptionImageBox").classList.remove("hidden")
+                document.getElementById("prescriptionImage").src = currentOrder.image
+            }
+
+            if (currentOrder.medicines && Array.isArray(currentOrder.medicines)) {
+                addedMedicines = currentOrder.medicines
+                renderAddedMedicines()
+            }
+        }
+
+
+        /* LOAD ALL MEDICINES */
+        async function loadAllMedicines() {
+
+            const snap = await getDocs(collection(db, "medicines"))
+            allMedicines = []
+
+            snap.forEach(docSnap => {
+                allMedicines.push({
+                    id: docSnap.id,
+                    ...docSnap.data()
+                })
+            })
+        }
+
+        /* SEARCH MEDICINES */
+        const medicineSearch = document.getElementById("medicineSearch")
+        const searchResults = document.getElementById("searchResults")
+
+        medicineSearch.addEventListener("input", function () {
+
+            const q = this.value.trim().toLowerCase()
+
+            if (!q) {
+                searchResults.classList.add("hidden")
+                searchResults.innerHTML = ""
+                return
+            }
+
+            const filtered = allMedicines.filter(m =>
+                (m.name || "").toLowerCase().includes(q)
+            )
+
+            if (filtered.length === 0) {
+                searchResults.innerHTML = `
+                    <div class="p-3 text-sm text-gray-500">No medicine found</div>
+                `
+                searchResults.classList.remove("hidden")
+                return
+            }
+
+            searchResults.innerHTML = ""
+
+            filtered.slice(0, 10).forEach(m => {
+                searchResults.innerHTML += `
+                    <div onclick="selectMedicine('${m.id}')"
+                        class="p-3 border-b cursor-pointer hover:bg-gray-50">
+                        <p class="font-medium">${m.name}</p>
+                        <p class="text-xs text-gray-500">
+                            â‚¹${m.mrp || 0} | Stock: ${m.inStockQty || 0}
+                        </p>
+                    </div>
+                `
+            })
+
+            searchResults.classList.remove("hidden")
+        })
+
+        /* SELECT MEDICINE */
+        window.selectMedicine = function (id) {
+
+            const med = allMedicines.find(m => m.id === id)
+            if (!med) return
+
+            selectedMedicineData = med
+            document.getElementById("selectedMedicine").value = med.name
+            document.getElementById("medicineSearch").value = med.name
+            searchResults.classList.add("hidden")
+            searchResults.innerHTML = ""
+        }
+
+        /* CLEAR */
+        window.clearMedicineSelection = function () {
+            selectedMedicineData = null
+            document.getElementById("selectedMedicine").value = ""
+            document.getElementById("medicineSearch").value = ""
+            document.getElementById("medicineQty").value = 1
+            searchResults.classList.add("hidden")
+            searchResults.innerHTML = ""
+        }
+
+        /* ADD MEDICINE TO ORDER */
+        window.addMedicineToOrder = function () {
+
+            if (!selectedMedicineData) {
+                alert("Please select a medicine")
+                return
+            }
+
+            const qty = parseInt(document.getElementById("medicineQty").value)
+
+            if (!qty || qty < 1) {
+                alert("Please enter valid quantity")
+                return
+            }
+
+            const availableStock = parseInt(selectedMedicineData.inStockQty || 0)
+
+            if (qty > availableStock) {
+                alert(`Only ${availableStock} stock available`)
+                return
+            }
+
+            const existing = addedMedicines.find(m => m.id === selectedMedicineData.id)
+
+            if (existing) {
+                const newQty = existing.qty + qty
+
+                if (newQty > availableStock) {
+                    alert(`Cannot add more than stock. Available: ${availableStock}`)
+                    return
+                }
+
+                existing.qty = newQty
+            } else {
+                addedMedicines.push({
+                    id: selectedMedicineData.id,
+                    name: selectedMedicineData.name,
+                    mrp: selectedMedicineData.mrp || 0,
+                    qty: qty,
+                    image: selectedMedicineData.image || "",
+                    inStockQty: selectedMedicineData.inStockQty || 0
+                })
+            }
+
+            renderAddedMedicines()
+            clearMedicineSelection()
+        }
+
+        /* RENDER ADDED MEDICINES */
+        function renderAddedMedicines() {
+
+            const container = document.getElementById("addedMedicines")
+
+            if (addedMedicines.length === 0) {
+                container.innerHTML = `<p class="text-gray-400">No medicines added yet</p>`
+                return
+            }
+
+            container.innerHTML = ""
+
+            addedMedicines.forEach((m, index) => {
+
+                container.innerHTML += `
+                    <div class="border rounded-xl p-3 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <img src="${m.image || 'https://via.placeholder.com/60'}"
+                                class="w-14 h-14 object-contain rounded border bg-white">
+
+                            <div>
+                                <p class="font-semibold">${m.name}</p>
+                                <p class="text-sm text-gray-500">â‚¹${m.mrp}</p>
+                                <p class="text-xs text-gray-400">Qty: ${m.qty}</p>
+                            </div>
+                        </div>
+
+                        <button id="removeBtn" onclick="removeAddedMedicine(${index})"
+                            class="bg-red-500 text-white px-3 py-2 rounded-lg text-sm">
+                            Remove
+                        </button>
+                    </div>
+                `
+            })
+        }
+
+        /* REMOVE ADDED MEDICINE */
+        window.removeAddedMedicine = function (index) {
+            addedMedicines.splice(index, 1)
+            renderAddedMedicines()
+        }
+
+        /* CONFIRM ORDER */
+        window.confirmPrescriptionOrder = async function () {
+            setLoading(true, 'Processing order...')
+            // if (!confirm("Confirm this prescription order and update stock?")) return
+
+            try {
+
+                const prescriptionRef = doc(db, "prescriptions", orderId)
+                const prescriptionSnap = await getDoc(prescriptionRef)
+
+                document.getElementById("spinicon").classList.remove("hidden")
+                document.getElementById("ct").classList.add("hidden")
+
+                if (!prescriptionSnap.exists()) {
+                    alert("Prescription not found")
+                    setLoading(false)
+                    return
+                }
+
+                const oldOrderData = prescriptionSnap.data()
+                const oldMedicines = Array.isArray(oldOrderData.medicines) ? oldOrderData.medicines : []
+
+                /* -----------------------------
+                   STEP 1: BUILD OLD + NEW MAP
+                ------------------------------*/
+                const oldMap = {}
+                const newMap = {}
+
+                oldMedicines.forEach(item => {
+                    oldMap[item.id] = parseInt(item.qty || 0)
+                })
+
+                addedMedicines.forEach(item => {
+                    newMap[item.id] = parseInt(item.qty || 0)
+                })
+
+                /* -----------------------------
+                   STEP 2: GET ALL UNIQUE IDS
+                ------------------------------*/
+                const allMedicineIds = [...new Set([
+                    ...Object.keys(oldMap),
+                    ...Object.keys(newMap)
+                ])]
+
+                /* -----------------------------
+                   STEP 3: CHECK STOCK BEFORE UPDATE
+                ------------------------------*/
+                for (const medId of allMedicineIds) {
+
+                    const oldQty = oldMap[medId] || 0
+                    const newQty = newMap[medId] || 0
+                    const diff = newQty - oldQty
+
+                    // diff > 0 à¦®à¦¾à¦¨à§‡ extra stock à¦²à¦¾à¦—à¦¬à§‡
+                    if (diff > 0) {
+                        const medRef = doc(db, "medicines", medId)
+                        const medSnap = await getDoc(medRef)
+
+                        if (!medSnap.exists()) {
+                            alert("Some medicine not found in database")
+                            return
+                        }
+
+                        const medData = medSnap.data()
+                        const currentStock = parseInt(medData.inStockQty || 0)
+
+                        if (diff > currentStock) {
+                            alert(`${medData.name || "Medicine"} has only ${currentStock} stock left`)
+                            return
+                        }
+                    }
+                }
+
+                /* -----------------------------
+                   STEP 4: APPLY STOCK CHANGES
+                ------------------------------*/
+                for (const medId of allMedicineIds) {
+
+                    const oldQty = oldMap[medId] || 0
+                    const newQty = newMap[medId] || 0
+                    const diff = newQty - oldQty
+
+                    const medRef = doc(db, "medicines", medId)
+                    const medSnap = await getDoc(medRef)
+
+                    if (!medSnap.exists()) continue
+
+                    const medData = medSnap.data()
+                    const currentStock = parseInt(medData.inStockQty || 0)
+
+                    let updatedStock = currentStock
+
+                    if (diff > 0) {
+                        // More qty added => reduce stock
+                        updatedStock = currentStock - diff
+                    } else if (diff < 0) {
+                        // Qty reduced or removed => return stock
+                        updatedStock = currentStock + Math.abs(diff)
+                    }
+
+                    await updateDoc(medRef, {
+                        inStockQty: updatedStock
+                    })
+                }
+
+                /* -----------------------------
+                   STEP 5: SAVE ORDER
+                ------------------------------*/
+                await updateDoc(prescriptionRef, {
+                    medicines: addedMedicines,
+                    status: "Confirmed"
+
+
+                })
+
+                showStatusPopup(
+                    "success",
+                    "Order Confirmed",
+                    `Order confirmed successfully`
+                )
+                window.location.href = "prescriptions.html"
+
+            } catch (err) {
+                console.error(err)
+                alert("Something went wrong")
+                setLoading(false)
+            }
+        }
+
+
+
+
+        /* LOGOUT */
+        window.logout = function () {
+            signOut(auth)
+            window.location.href = "admin-login.html"
+        }
+
+        /* INIT */
+        await loadAllMedicines()
+        await loadOrder()
+
+
+
+        /* LOAD ORDER */
+
+        async function loadOrder2() {
+
+            const snap = await getDoc(doc(db, "prescriptions", orderId))
+
+            const rx = snap.data()
+
+
+
+            const confirmBtn = document.getElementById("confirmBtn")
+            const deliveredBtn = document.getElementById("markAsDeliveredd")
+            const cancelBtn = document.getElementById("cancell")
+            const removeBtn = document.getElementById("removeBtn")
+
+            if (rx.status === "Delivered") {
+
+                if (confirmBtn) {
+                    confirmBtn.disabled = true
+                    //confirmBtn.innerText = "Already Delivered"
+                    confirmBtn.className = "bg-gray-300 text-gray-600  cursor-not-allowed px-6 py-3 rounded-lg font-semibold hidden"
+                }
+
+                if (deliveredBtn) {
+                    deliveredBtn.disabled = true
+                    deliveredBtn.innerText = "Delivered"
+                    deliveredBtn.className = "w-full bg-gray-300 text-gray-600  cursor-not-allowed px-6 py-3 rounded-lg font-semibold"
+                }
+                if (cancelBtn) {
+                    cancelBtn.disabled = true
+                    //cancelBtn.innerText = "Already Delivered"
+                    cancelBtn.className = "w-full bg-gray-300 text-gray-600  cursor-not-allowed px-6 py-3 rounded-lg font-semibol hidden"
+                }
+                if (removeBtn) {
+                    removeBtn.disabled = true
+                    removeBtn.className = "bg-gray-300 text-gray-600  cursor-not-allowed px-3 py-2 rounded-lg text-sm "
+                }
+            } else if (rx.status === "Cancelled") {
+                if (confirmBtn) {
+                    confirmBtn.disabled = true
+                    //confirmBtn.innerText = "Already Cancelled"
+                    confirmBtn.className = "hidden"
+                }
+                if (deliveredBtn) {
+                    deliveredBtn.disabled = true
+                    deliveredBtn.innerText = "Order is Cancelled"
+                    deliveredBtn.className = "w-full bg-red-300 text-white-600  cursor-not-allowed px-6 py-3 rounded-lg font-semibold"
+                }
+                if (cancelBtn) {
+                    cancelBtn.disabled = true
+                    //cancelBtn.innerText = "Already Cancelled"
+                    cancelBtn.className = "hidden"
+                }
+                if (removeBtn) {
+                    removeBtn.disabled = true
+                    removeBtn.className = "bg-gray-300 text-gray-600  cursor-not-allowed px-3 py-2 rounded-lg text-sm "
+                }
+
+
+            }
+
+
+            /* GET PHONE */
+
+
+
+
+            /* LOAD IMAGES */
+
+            orderImages.innerHTML = ""
+
+            rx.images.forEach(img => {
+
+                orderImages.innerHTML += `
+
+    <img src="${img}" class="w-28 rounded cursor-pointer" onclick="zoomImage('${img}')">
+
+    `
+
+            })
+
+
+            /* LOAD EXISTING MEDICINES */
+
+            if (rx.medicines) {
+
+                orderMedicines = rx.medicines
+
+                renderMedicines()
+
+            }
+
+        }
+
+
+        loadOrder2()
+
+        /* IMAGE ZOOM */
+
+        window.zoomImage = function (src) {
+
+            const modal = document.getElementById("imageModal")
+            const img = document.getElementById("zoomImage")
+
+            img.src = src
+            modal.classList.remove("hidden")
+
+        }
+
+        document.getElementById("imageModal").onclick = function () {
+
+            this.classList.add("hidden")
+
+        }
+
+
+        /* =========================
+            MODERN STATUS POPUP
+         ========================= */
+
+        window.showStatusPopup = function (type = "success", title = "Success", message = "") {
+
+            const popup = document.getElementById("statusPopup")
+            const box = document.getElementById("statusPopupBox")
+            const iconWrap = document.getElementById("statusIconWrap")
+            const icon = document.getElementById("statusIcon")
+            const titleEl = document.getElementById("statusTitle")
+            const msgEl = document.getElementById("statusMessage")
+
+            titleEl.innerText = title
+            msgEl.innerText = message
+
+            if (type === "success") {
+                iconWrap.className = "w-20 h-20 mx-auto rounded-full flex items-center justify-center mb-4 bg-green-100"
+                icon.className = "w-14 h-14 rounded-full bg-green-500 text-white flex items-center justify-center text-3xl"
+                icon.innerHTML = "âœ“"
+            }
+
+            if (type === "error") {
+                iconWrap.className = "w-20 h-20 mx-auto rounded-full flex items-center justify-center mb-4 bg-red-100"
+                icon.className = "w-14 h-14 rounded-full bg-red-500 text-white flex items-center justify-center text-3xl"
+                icon.innerHTML = "âœ•"
+            }
+
+            if (type === "warning") {
+                iconWrap.className = "w-20 h-20 mx-auto rounded-full flex items-center justify-center mb-4 bg-yellow-100"
+                icon.className = "w-14 h-14 rounded-full bg-yellow-500 text-white flex items-center justify-center text-3xl"
+                icon.innerHTML = "!"
+            }
+
+            popup.classList.remove("hidden")
+            popup.classList.add("flex")
+
+            setTimeout(() => {
+                box.classList.remove("scale-90", "opacity-0")
+                box.classList.add("scale-100", "opacity-100")
+            }, 10)
+        }
+
+        window.closeStatusPopup = function () {
+            const popup = document.getElementById("statusPopup")
+            const box = document.getElementById("statusPopupBox")
+
+            box.classList.remove("scale-100", "opacity-100")
+            box.classList.add("scale-90", "opacity-0")
+
+            setTimeout(() => {
+                popup.classList.add("hidden")
+                popup.classList.remove("flex")
+            }, 250)
+        }
+
+
+        /* =========================
+MARK AS DELIVERED
+========================= */
+        window.markAsDelivered = async function () {
+            setLoading(true, 'Updating order...')
+            if (!orderId) {
+                showStatusPopup("error", "Order Not Found", "Prescription order ID is missing.")
+                setLoading(false)
+                return
+            }
+
+            try {
+
+                const now = new Date()
+
+                const formattedTime = now.toLocaleString("en-IN", {
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    hour12: true
+                })
+
+                await updateDoc(doc(db, "prescriptions", orderId), {
+                    status: "Delivered",
+                    deliveredAt: serverTimestamp(),
+                    deliveredAtText: formattedTime
+                })
+
+                showStatusPopup(
+                    "success",
+                    "Order Delivered",
+                    `Prescription marked as delivered on ${formattedTime}`
+                )
+
+                setTimeout(() => {
+                    location.reload()
+                }, 1800)
+
+            } catch (error) {
+                console.error(error)
+                showStatusPopup("error", "Delivery Failed", "Could not update delivery status.")
+                setLoading(false)
+            }
+        }
+
+
+        /* =========================
+          CANCEL PRESCRIPTION ORDER
+          ========================= */
+        window.cancel = async function () {
+            setLoading(true, 'Cancelling order...')
+            if (!orderId) {
+                showStatusPopup("error", "Order Not Found", "Prescription order ID is missing.")
+                setLoading(false)
+                return
+            }
+
+            const ok = confirm("Cancel this order? Medicines stock will be returned.")
+            if (!ok) {
+                setLoading(false)
+                return
+            }
+
+            try {
+
+                const prescriptionRef = doc(db, "prescriptions", orderId)
+                const prescriptionSnap = await getDoc(prescriptionRef)
+
+                if (!prescriptionSnap.exists()) {
+                    showStatusPopup("error", "Order Not Found", "Prescription order not found.")
+                    setLoading(false)
+                    return
+                }
+
+                const orderData = prescriptionSnap.data()
+
+                /* Prevent double cancel */
+                if (orderData.status === "Cancelled") {
+                    showStatusPopup("warning", "Already Cancelled", "This order is already cancelled.")
+                    setLoading(false)
+                    return
+                }
+
+                /* If delivered, don't allow cancel */
+                if (orderData.status === "Delivered") {
+                    showStatusPopup("warning", "Cannot Cancel", "Delivered orders cannot be cancelled.")
+                    setLoading(false)
+                    return
+                }
+
+                const savedMedicines = Array.isArray(orderData.medicines) ? orderData.medicines : []
+
+                /* Return stock only if medicines exist */
+                for (const item of savedMedicines) {
+
+                    const medRef = doc(db, "medicines", item.id)
+                    const medSnap = await getDoc(medRef)
+
+                    if (!medSnap.exists()) continue
+
+                    const medData = medSnap.data()
+                    const currentStock = parseInt(medData.inStockQty || 0)
+                    const qtyToReturn = parseInt(item.qty || 0)
+
+                    await updateDoc(medRef, {
+                        inStockQty: currentStock + qtyToReturn
+                    })
+                }
+
+                const now = new Date()
+
+                const cancelledTime = now.toLocaleString("en-IN", {
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    hour12: true
+                })
+
+                await updateDoc(prescriptionRef, {
+                    status: "Cancelled",
+                    cancelledAt: serverTimestamp(),
+                    cancelledAtText: cancelledTime
+                })
+
+                showStatusPopup(
+                    "success",
+                    "Order Cancelled",
+                    `Order cancelled successfully on ${cancelledTime}`
+                )
+
+                setTimeout(() => {
+                    location.reload()
+                }, 1800)
+
+            } catch (error) {
+                console.error(error)
+                showStatusPopup("error", "Cancel Failed", "Could not cancel this order.")
+                setLoading(false)
+            }
+        }
+
+
+
+        // Print Bill
+        window.printBill = function () {
+            let total = 0;
+            let html = `<h3 class="font-bold">Order ID: ${orderId}</h3>
+                <p class="text-sm">Date: ${new Date().toLocaleDateString('en-IN')}</p><hr class="my-4">`;
+
+            addedMedicines.forEach(m => {
+                const amt = (m.mrp || 0) * (m.qty || 1);
+                total += amt;
+                html += `<div class="flex justify-between py-2"><span>${m.name} Ã— ${m.qty}</span><span>â‚¹${amt}</span></div>`;
+            });
+
+            html += `<hr class="my-4"><div class="flex justify-between font-bold"><span>Total</span><span>â‚¹${total}</span></div>`;
+
+            document.getElementById("billContent").innerHTML = html;
+            window.print();
+        };
+
+    </script>
+
+  <script type="module" src="./auth-guard.js"></script>
+</body>
+
+</html>

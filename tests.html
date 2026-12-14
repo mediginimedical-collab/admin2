@@ -1,0 +1,1368 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <title>Tests - Mediginis Admin</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://kit.fontawesome.com/70e68b7527.js" crossorigin="anonymous"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Poppins', sans-serif; }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+        .card-hover { transition: all 0.25s ease; }
+        .card-hover:hover { transform: translateY(-4px); }
+        #globalLoader { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); display: flex; align-items: center; justify-content: center; z-index: 60; }
+        #globalLoader.hidden { display: none; }
+        #globalLoader .loader { width: 3rem; height: 3rem; border: 6px solid rgba(255,255,255,0.25); border-top-color: #ffffff; border-radius: 9999px; animation: spin 1s linear infinite; }
+        #globalLoader p { color: white; margin-top: 1rem; text-align: center; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+    <style>
+        :root { --ink:#14283f; --muted:#66788d; --line:#e3eaf1; --teal:#087e8b; --teal-dark:#086571; --surface:#fff; }
+        body { color:var(--ink); background:#f3f6fa; }
+        .topbar { background:linear-gradient(112deg,#10243a 0%,#173c55 58%,#087e8b 100%); }
+        .topbar .brand-mark { display:grid; place-items:center; width:42px; height:42px; border:1px solid #ffffff38; border-radius:14px; background:#ffffff18; }
+        .admin-nav { border-color:var(--line); }
+        .admin-nav a { position:relative; transition:color .18s,background .18s; }
+        .admin-nav a:hover { color:var(--teal-dark); background:#eff8f8; }
+        .admin-nav a.border-b-2 { border-color:var(--teal)!important; color:var(--teal-dark)!important; }
+        .topbar-logout { border:1px solid #ffffff55; border-radius:11px; background:#ffffff17; padding:10px 14px; color:#fff; font-size:.82rem; font-weight:600; transition:background .18s,transform .18s; }
+        .topbar-logout:hover { background:#ffffff2c; transform:translateY(-1px); }
+        .workspace { max-width:1480px; }
+        .page-hero { position:relative; overflow:hidden; border:1px solid #dce7ee; border-radius:26px; background:linear-gradient(116deg,#fff 0%,#f8fbfd 62%,#e9f6f5 100%); box-shadow:0 12px 32px #1f3b5510; }
+        .page-hero:after { content:""; position:absolute; width:290px; height:290px; right:-90px; top:-160px; border:1px solid #087e8b20; border-radius:50%; box-shadow:0 0 0 30px #087e8b08,0 0 0 60px #087e8b05; pointer-events:none; }
+        .eyebrow { color:var(--teal); font-size:.72rem; font-weight:700; letter-spacing:.16em; text-transform:uppercase; }
+        .hero-title { color:var(--ink); letter-spacing:-.045em; line-height:1.08; }
+        .metric-card { min-width:128px; padding:14px 17px; border:1px solid #e0e9ef; border-radius:16px; background:#ffffffd9; }
+        .metric-value { color:var(--ink); font-size:1.35rem; font-weight:700; line-height:1.1; }
+        .metric-label { margin-top:5px; color:var(--muted); font-size:.68rem; font-weight:600; letter-spacing:.07em; text-transform:uppercase; }
+        .workflow-nav { display:flex; gap:10px; overflow:auto; padding:5px 1px 9px; }
+        .workflow-link { display:flex; align-items:center; gap:9px; white-space:nowrap; padding:11px 15px; border:1px solid var(--line); border-radius:14px; background:#fff; color:#4c6075; font-size:.83rem; font-weight:600; text-decoration:none; box-shadow:0 3px 10px #18354d08; }
+        .workflow-link:hover { border-color:#a7d4d5; color:var(--teal-dark); }
+        .workflow-number { display:grid; place-items:center; width:25px; height:25px; border-radius:9px; background:#e8f5f4; color:var(--teal-dark); font-size:.72rem; }
+        .workflow-card,.data-panel { border:1px solid var(--line); border-radius:22px; background:var(--surface); box-shadow:0 8px 24px #18354d0b; }
+        .workflow-card { position:relative; padding:clamp(20px,2.3vw,32px); }
+        .unit-card { border-top:4px solid #3e78b2; }
+        .group-card { border-top:4px solid #07838c; }
+        .combo-card { border-top:4px solid #7257b3; }
+        .section-heading { display:flex; align-items:flex-start; gap:13px; }
+        .section-icon { display:grid; flex:0 0 auto; place-items:center; width:43px; height:43px; border-radius:14px; background:#edf4fa; color:#3e78b2; }
+        .group-card .section-icon { background:#e8f5f4; color:var(--teal); }
+        .combo-card .section-icon { background:#f1edfa; color:#7257b3; }
+        .step-pill { display:inline-flex; align-items:center; border:1px solid var(--line); border-radius:999px; padding:5px 9px; color:var(--muted); font-size:.67rem; font-weight:700; letter-spacing:.07em; text-transform:uppercase; }
+        .field-label { display:block; margin-bottom:7px; color:#344c63; font-size:.78rem; font-weight:600; }
+        .workflow-card input:not([type=checkbox]):not([type=file]),.workflow-card select,.workflow-card textarea,.filter-control { width:100%; min-height:45px; border:1px solid #dce5ed; border-radius:11px; background:#fbfcfe; padding:10px 12px; color:var(--ink); outline:none; transition:border-color .18s,box-shadow .18s,background .18s; }
+        .workflow-card textarea { min-height:auto; }
+        .workflow-card input:focus,.workflow-card select:focus,.workflow-card textarea:focus,.filter-control:focus { border-color:#43a8ad; background:#fff; box-shadow:0 0 0 3px #07838c18; }
+        .filter-dropdown { position:relative; min-width:0; }
+        .filter-dropdown summary { display:flex; align-items:center; justify-content:space-between; min-height:45px; cursor:pointer; list-style:none; border:1px solid #dce5ed; border-radius:11px; background:#fbfcfe; padding:10px 12px; color:#50677d; font-size:.82rem; font-weight:600; }
+        .filter-dropdown summary::-webkit-details-marker { display:none; }
+        .filter-dropdown summary:after { content:'⌄'; margin-left:12px; color:#8293a4; font-size:1rem; }
+        .filter-dropdown[open] { z-index:30; }
+        .filter-dropdown[open] summary { border-color:#43a8ad; border-radius:11px 11px 0 0; background:#fff; }
+        .filter-dropdown-menu { position:absolute; top:calc(100% - 1px); left:0; right:0; min-width:240px; max-height:300px; overflow:auto; border:1px solid #43a8ad; border-radius:0 0 12px 12px; background:#fff; padding:10px; box-shadow:0 14px 30px #18354d1c; }
+        .filter-menu-search { width:100%; border:1px solid #dce5ed; border-radius:8px; padding:8px 10px; outline:none; font-size:.78rem; }
+        .filter-menu-search:focus { border-color:#43a8ad; }
+        .filter-options { display:grid; gap:2px; margin-top:7px; }
+        .filter-option { display:flex; align-items:center; gap:8px; border-radius:7px; padding:7px 6px; color:#40566b; font-size:.78rem; cursor:pointer; }
+        .filter-option:hover { background:#eff8f8; }
+        .filter-option input { accent-color:var(--teal); }
+        .filter-results-note { border-top:1px solid #e8edf1; margin-top:5px; padding:8px 6px 2px; color:#8090a0; font-size:.68rem; }
+        .workflow-card input[type=file] { width:100%; border:1px dashed #cbd8e3; border-radius:11px; background:#fafcfd; padding:11px; color:#62758a; }
+        .picker-shell { border:1px solid #dce5ed; border-radius:15px; background:#fbfcfe; padding:12px; }
+        .picker-results { max-height:390px; overflow:auto; padding:3px; scrollbar-color:#cad7e2 transparent; scrollbar-width:thin; }
+        .picker-results label { border-color:#e7edf2!important; background:#fff; transition:border-color .16s,background .16s,box-shadow .16s; }
+        .picker-results label:hover { border-color:#a6d2d4!important; box-shadow:0 3px 10px #087e8b0d; }
+        .picker-results input[type=checkbox] { accent-color:var(--teal); width:17px; height:17px; }
+        .selected-chip { display:inline-flex; align-items:center; gap:5px; max-width:220px; border:1px solid #cce5e4; border-radius:999px; background:#eef8f7; padding:5px 10px; color:#126870; font-size:.72rem; font-weight:600; }
+        .helper-action { border:1px solid #dfe8ef; border-radius:9px; background:#fff; padding:6px 10px; color:#50677d; font-weight:600; text-decoration:none!important; }
+        .helper-action:hover { border-color:#acd4d5; color:var(--teal-dark); background:#f1f9f8; }
+        .primary-action { border:0!important; border-radius:11px!important; background:linear-gradient(135deg,#087e8b,#086571)!important; padding:11px 18px!important; color:white!important; font-weight:700!important; box-shadow:0 5px 12px #087e8b28; }
+        .primary-action:hover { transform:translateY(-1px); box-shadow:0 8px 16px #087e8b35; }
+        .secondary-action { border:1px solid #dce5ed!important; border-radius:11px!important; background:#fff!important; padding:11px 16px!important; color:#50677d!important; font-weight:600!important; }
+        .data-panel { padding:clamp(20px,2.3vw,30px); }
+        .data-card { border:1px solid var(--line); border-radius:17px; background:#fff; box-shadow:0 4px 14px #18354d08; transition:transform .18s,box-shadow .18s; }
+        .data-card:hover { transform:translateY(-2px); box-shadow:0 10px 25px #18354d12; }
+        .data-card h3 { color:var(--ink); }
+        .data-card button.bg-yellow-500 { border-radius:8px; background:#f4b94f; padding:6px 10px; color:#422f0a; font-size:.73rem; font-weight:700; }
+        .data-card button.bg-red-500,.data-card button.bg-red-600 { border-radius:8px; background:#fff0ef; padding:6px 10px; color:#b83c37; font-size:.73rem; font-weight:700; }
+        .data-card button:hover { filter:brightness(.97); }
+        .image-preview-wrap { display:flex; align-items:center; gap:13px; border:1px solid #e3eaf1; border-radius:14px; background:#f8fafc; padding:10px; }
+        .image-preview { width:76px; height:64px; flex:0 0 auto; object-fit:cover; border-radius:10px; background:#e9f2f5; }
+        .image-preview-copy { min-width:0; }
+        .image-preview-copy strong { display:block; color:#344c63; font-size:.76rem; }
+        .image-preview-copy span { display:block; margin-top:3px; color:#8090a0; font-size:.68rem; }
+        .catalogue-image { width:88px; height:88px; flex:0 0 auto; object-fit:cover; border:1px solid #e2eaf0; border-radius:14px; background:#edf5f7; }
+        #testStatus,#comboStatus,#finalComboStatus { display:inline-flex; align-items:center; border-radius:999px; font-size:.75rem; font-weight:600; }
+        .list-search { width:100%; border:1px solid #dce5ed; border-radius:11px; background:#fbfcfe; padding:11px 13px; outline:none; }
+        .list-search:focus { border-color:#43a8ad; box-shadow:0 0 0 3px #07838c18; }
+        .pager-button { border:1px solid #dce5ed; border-radius:9px; background:#fff; padding:7px 12px; color:#50677d; font-weight:600; }
+        .pager-button:hover { border-color:#a6d2d4; color:var(--teal-dark); }
+        @media (max-width:700px) { .page-hero { border-radius:20px; } .hero-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); width:100%; } .metric-card { min-width:0; padding:11px; } .metric-value { font-size:1.12rem; } .picker-results { max-height:320px; } }
+    </style>
+  <style>html:not([data-auth-ready="true"]) body{visibility:hidden}</style>
+<link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icons/mediginis-admin-192.png">
+    <link rel="apple-touch-icon" href="icons/mediginis-admin-192.png">
+</head>
+
+<body class="min-h-screen">
+    <div id="globalLoader" class="hidden">
+        <div class="text-center">
+            <div class="loader"></div>
+            <p id="globalLoaderText">Working...</p>
+        </div>
+    </div>
+    <div class="topbar text-white px-4 md:px-7 py-4 flex justify-between items-center shadow-lg sticky top-0 z-50">
+        <div class="flex items-center gap-3">
+            <span class="brand-mark"><i class="fa-solid fa-flask-vial text-lg"></i></span>
+            <div><h1 class="font-bold text-lg tracking-wide">Mediginis <span class="font-normal opacity-75">/ Admin</span></h1>
+            <p class="text-xs opacity-80">Laboratory catalogue management</p></div>
+        </div>
+        <button onclick="logout()" class="topbar-logout">
+            <i class="fa-solid fa-right-from-bracket mr-2"></i>Logout
+        </button>
+    </div>
+
+    <div class="admin-nav bg-white border-b flex overflow-x-auto whitespace-nowrap scrollbar-hide shadow-sm px-2">
+        <a href="index.html" class="px-4 py-3 text-gray-700">Dashboard</a>
+        <a href="prescriptions.html" class="px-4 py-3 text-gray-700">P-Orders</a>
+        <a href="medicinesOrders.html" class="px-4 py-3 text-gray-700">M-Orders</a>
+        <a href="t-orders.html" class="px-4 py-3 text-gray-700">T-Orders</a>
+        <a href="tests.html" class="px-4 py-3 font-semibold text-indigo-600 border-b-2 border-indigo-600">Tests</a>
+        <a href="#inlineLabTaxonomy" class="px-4 py-3 text-gray-700">Lab Test Categories</a>
+        <a href="medicines.html" class="px-4 py-3 text-gray-700">Medicines</a>
+        <a href="categories.html" class="px-4 py-3 text-gray-700">Categories</a>
+        <a href="sub-categories.html" class="px-4 py-3 text-gray-700">SubCategories</a>
+        <a href="managestocks.html" class="px-4 py-3 text-gray-700">Manage Stocks</a>
+        <a href="banners.html" class="px-4 py-3 text-gray-700">Banners</a>
+        <a href="users.html" class="px-4 py-3 text-gray-700">Users</a>
+        <a href="notification.html" class="px-4 py-3 text-gray-700">Notifications</a>
+    </div>
+
+    <main class="workspace mx-auto p-4 md:p-7 space-y-6">
+
+        <section class="page-hero p-6 md:p-8 lg:p-9">
+            <div class="relative z-10 flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between">
+                <div class="max-w-2xl">
+                    <p class="eyebrow mb-3"><i class="fa-solid fa-chart-simple mr-2"></i>Laboratory catalogue</p>
+                    <h1 class="hero-title text-3xl md:text-4xl font-bold">Build your test catalogue</h1>
+                    <p class="mt-3 max-w-xl text-sm md:text-base leading-7 text-slate-500">Create individual test units, organize them into group tests, then bundle groups into customer-ready combo tests.</p>
+                    <a href="#inlineLabTaxonomy" class="inline-flex items-center gap-2 mt-5 text-sm font-semibold text-teal-800 hover:text-teal-950"><i class="fa-solid fa-sliders"></i> Manage lab categories <i class="fa-solid fa-arrow-down text-xs"></i></a>
+                </div>
+                <div class="hero-metrics relative z-10 flex gap-3">
+                    <div class="metric-card"><div id="unitTotalMetric" class="metric-value">—</div><div class="metric-label">Test units</div></div>
+                    <div class="metric-card"><div id="groupTotalMetric" class="metric-value">—</div><div class="metric-label">Group tests</div></div>
+                    <div class="metric-card"><div id="comboTotalMetric" class="metric-value">—</div><div class="metric-label">Combo tests</div></div>
+                </div>
+            </div>
+        </section>
+
+        <nav class="workflow-nav" aria-label="Test catalogue workflow">
+            <a class="workflow-link" href="#test-unit-form"><span class="workflow-number">01</span> Create test unit</a>
+            <a class="workflow-link" href="#group-test-form"><span class="workflow-number">02</span> Build group test</a>
+            <a class="workflow-link" href="#combo-test-form"><span class="workflow-number">03</span> Create combo test</a>
+            <a class="workflow-link" href="#saved-catalogue"><i class="fa-solid fa-table-list text-slate-400"></i> Browse saved catalogue</a>
+        </nav>
+
+        <section id="inlineLabTaxonomy" class="data-panel scroll-mt-24">
+            <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between mb-5">
+                <div><p class="eyebrow">Catalogue setup</p><h2 class="text-xl font-bold mt-1">Lab Categories &amp; Subcategories</h2><p class="text-sm text-slate-500 mt-1">Manage lab-only categories here. These stay separate from medicine categories.</p></div>
+                <span class="step-pill"><i class="fa-solid fa-lock mr-2"></i>Lab catalogue only</span>
+            </div>
+            <div class="grid gap-5 lg:grid-cols-2">
+                <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 md:p-5">
+                    <h3 class="font-semibold mb-3">Categories</h3>
+                    <div class="flex gap-2"><input id="inlineCategoryName" class="filter-control" placeholder="New lab category name"><button id="inlineCategorySave" onclick="saveInlineCategory()" class="primary-action whitespace-nowrap">Add category</button><button id="inlineCategoryCancel" onclick="resetInlineCategoryForm()" class="secondary-action hidden whitespace-nowrap">Cancel</button></div>
+                    <p id="inlineCategoryStatus" class="text-xs mt-2"></p><input id="inlineCategorySearch" oninput="searchInlineCategories()" class="list-search mt-3" placeholder="Search lab categories..." type="search"><div id="inlineCategoryListInfo" class="mt-2 text-xs text-slate-500"></div><div id="inlineCategoryList" class="mt-2 max-h-64 space-y-2 overflow-auto pr-1"></div><div class="mt-3 flex items-center justify-between"><button onclick="changeInlineCategoryPage(-1)" class="pager-button text-xs">Previous</button><button onclick="changeInlineCategoryPage(1)" class="pager-button text-xs">Next</button></div>
+                </div>
+                <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 md:p-5">
+                    <h3 class="font-semibold mb-3">Subcategories</h3>
+                    <div class="grid gap-2 sm:grid-cols-[1fr_1fr_auto_auto]"><div class="space-y-1"><input id="inlineSubcategoryCategorySearch" type="search" oninput="renderInlineCategorySelect()" placeholder="Find a category..." class="list-search"><select id="inlineSubcategoryCategory" class="filter-control"><option value="">Choose category</option></select><p id="inlineSubcategoryCategoryHint" class="text-[11px] text-slate-400"></p></div><input id="inlineSubcategoryName" class="filter-control" placeholder="Subcategory name"><button id="inlineSubcategorySave" onclick="saveInlineSubcategory()" class="primary-action whitespace-nowrap">Add</button><button id="inlineSubcategoryCancel" onclick="resetInlineSubcategoryForm()" class="secondary-action hidden whitespace-nowrap">Cancel</button></div>
+                    <p id="inlineSubcategoryStatus" class="text-xs mt-2"></p><div class="grid gap-2 sm:grid-cols-[1fr_1fr]"><input id="inlineSubcategorySearch" oninput="searchInlineSubcategories()" class="list-search mt-3" placeholder="Search subcategories..." type="search"><div class="space-y-1"><input id="inlineSubcategoryListFilterSearch" oninput="renderInlineSubcategoryListCategories()" type="search" class="list-search mt-3" placeholder="Find category filter..."><select id="inlineSubcategoryListCategory" onchange="searchInlineSubcategories()" class="filter-control"><option value="">All categories</option></select></div></div><div id="inlineSubcategoryListInfo" class="mt-2 text-xs text-slate-500"></div><div id="inlineSubcategoryList" class="mt-2 max-h-64 space-y-2 overflow-auto pr-1"></div><div class="mt-3 flex items-center justify-between"><button onclick="changeInlineSubcategoryPage(-1)" class="pager-button text-xs">Previous</button><button onclick="changeInlineSubcategoryPage(1)" class="pager-button text-xs">Next</button></div>
+                </div>
+            </div>
+        </section>
+
+        <div class="grid gap-5 xl:grid-cols-[.92fr_1.08fr] forms-grid">
+            <div id="test-unit-form" class="workflow-card unit-card">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="section-heading">
+                        <span class="section-icon"><i class="fa-solid fa-vial-circle-check"></i></span><div><span class="step-pill">Step 01 · Foundation</span>
+                        <h2 class="text-xl md:text-2xl font-bold text-gray-800 mt-2">Test Units</h2>
+                        <p class="text-sm text-gray-500">Add individual tests. These are the building blocks for group tests.</p>
+                    </div></div>
+                    <span id="testStatus" class="text-sm text-green-600"></span>
+                </div>
+
+                <div class="space-y-3">
+                    <div>
+                        <label for="testName" class="field-label">Test Name</label>
+                        <input id="testName" type="text" placeholder="Test name" class="border p-3 w-full rounded" />
+                    </div>
+
+                    <div class="grid gap-3 md:grid-cols-2">
+                        <div>
+                            <label class="field-label">Price</label>
+                            <input id="testPrice" type="number" placeholder="Price" class="border p-3 w-full rounded" />
+                        </div>
+                        <div>
+                            <label class="field-label">Discount (%)</label>
+                            <input id="testDiscount" type="number" placeholder="Discount" class="border p-3 w-full rounded" />
+                        </div>
+                    </div>
+
+                    <div class="grid gap-3 md:grid-cols-2">
+                        <div>
+                            <label for="testCategorySelect" class="field-label">Lab Category</label>
+                            <div class="space-y-1"><input id="testCategorySearch" type="search" oninput="renderTestCategoryOptions()" placeholder="Find category..." class="list-search"><p id="testCategorySearchHint" class="text-[11px] text-slate-400">Search to narrow a large category list.</p><select id="testCategorySelect" class="border p-3 w-full rounded" onchange="updateTestSubcategories()"></select></div>
+                        </div>
+                        <div>
+                            <label for="testSubcategorySelect" class="field-label">Lab Subcategory</label>
+                            <div class="space-y-1"><input id="testSubcategorySearch" type="search" oninput="updateTestSubcategories()" placeholder="Find subcategory..." class="list-search"><p id="testSubcategorySearchHint" class="text-[11px] text-slate-400">Search to find subcategories beyond the first 50.</p><select id="testSubcategorySelect" class="border p-3 w-full rounded"></select></div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="field-label">Description</label>
+                        <textarea id="testDescription" rows="3" placeholder="Description" class="border p-3 w-full rounded"></textarea>
+                    </div>
+
+                    <div>
+                        <label for="testImageFile" class="field-label">Test image</label>
+                        <input type="file" id="testImageFile" title="Upload test image" class="border p-3 w-full rounded" accept="image/*" onchange="previewLabImage('testImagePreview', this.files[0])" />
+                        <div class="image-preview-wrap mt-3"><img id="testImagePreview" class="image-preview" src="icons/lab-test-default.svg" alt="Test image preview"><div class="image-preview-copy"><strong>Test Unit image</strong><span>Uploaded image preview. The lab test illustration is used when no image is selected.</span></div></div>
+                    </div>
+
+                    <div class="flex gap-3 flex-wrap">
+                        <button id="saveTestButton" onclick="saveTest()" class="primary-action"><i class="fa-solid fa-check mr-2"></i>Save Test Unit</button>
+                        <button id="resetTestButton" onclick="resetTestForm()" class="secondary-action">Reset form</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="group-test-form" class="workflow-card group-card">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="section-heading">
+                        <span class="section-icon"><i class="fa-solid fa-layer-group"></i></span><div><span class="step-pill">Step 02 · Selection</span>
+                        <h2 class="text-xl md:text-2xl font-bold text-gray-800 mt-2">Group Test</h2>
+                        <p class="text-sm text-gray-500">Build a group using only tests saved in Test Units.</p>
+                    </div></div>
+                    <span id="comboStatus" class="text-sm text-green-600"></span>
+                </div>
+
+                <div class="space-y-3">
+                    <div>
+                        <label for="comboName" class="field-label">Group Test Name</label>
+                        <input id="comboName" type="text" placeholder="Group test name" class="border p-3 w-full rounded" />
+                    </div>
+
+                    <div class="grid gap-3 md:grid-cols-2">
+                        <div>
+                            <label class="field-label">Group price</label>
+                            <input id="comboPrice" type="number" placeholder="Combo price" class="border p-3 w-full rounded" />
+                        </div>
+                        <div>
+                            <label class="field-label">Discount (%)</label>
+                            <input id="comboDiscount" type="number" placeholder="Discount" class="border p-3 w-full rounded" />
+                        </div>
+                    </div>
+
+                    <div class="grid gap-3 md:grid-cols-2">
+                        <div>
+                            <label for="comboCategorySelect" class="field-label">Lab Category</label>
+                            <div class="space-y-1"><input id="comboCategorySearch" type="search" oninput="renderComboCategoryOptions()" placeholder="Find category..." class="list-search"><p id="comboCategorySearchHint" class="text-[11px] text-slate-400">Search to narrow a large category list.</p><select id="comboCategorySelect" class="border p-3 w-full rounded" onchange="updateComboSubcategories()"></select></div>
+                        </div>
+                        <div>
+                            <label for="comboSubcategorySelect" class="field-label">Lab Subcategory</label>
+                            <div class="space-y-1"><input id="comboSubcategorySearch" type="search" oninput="updateComboSubcategories()" placeholder="Find subcategory..." class="list-search"><p id="comboSubcategorySearchHint" class="text-[11px] text-slate-400">Search to find subcategories beyond the first 50.</p><select id="comboSubcategorySelect" class="border p-3 w-full rounded"></select></div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex items-end justify-between gap-3"><label for="unitPickerSearch" class="field-label mb-0">Choose Test Units</label><span id="unitSelectionCount" class="step-pill">0 selected</span></div>
+                        <input id="unitPickerSearch" type="search" oninput="searchUnitPicker()" placeholder="Search units by name..." class="filter-control" />
+                        <div class="grid gap-2 sm:grid-cols-2">
+                            <details class="filter-dropdown"><summary id="unitCategoryFilterLabel">All lab categories</summary><div class="filter-dropdown-menu"><input type="search" placeholder="Find categories..." oninput="renderPickerFilterOptions('unitCategoryOptions','category',this.value)" class="filter-menu-search"><div id="unitCategoryOptions" class="filter-options"></div></div></details>
+                            <details class="filter-dropdown"><summary id="unitSubcategoryFilterLabel">All subcategories</summary><div class="filter-dropdown-menu"><input type="search" placeholder="Find subcategories..." oninput="renderPickerFilterOptions('unitSubcategoryOptions','subcategory',this.value)" class="filter-menu-search"><div id="unitSubcategoryOptions" class="filter-options"></div></div></details>
+                        </div>
+                        <button type="button" onclick="clearUnitPickerFilters()" class="helper-action w-fit text-xs">Clear category filters</button>
+                        <div class="flex flex-wrap gap-2 text-xs"><button type="button" onclick="setVisibleUnits(true)" class="helper-action">Select visible</button><button type="button" onclick="setVisibleUnits(false)" class="helper-action">Clear visible</button><button type="button" onclick="clearAllUnits()" class="helper-action text-red-700">Clear selection</button></div>
+                        <div id="selectedUnitChips" class="flex flex-wrap gap-2"></div>
+                        <div class="picker-shell"><div id="comboTestSelect" class="picker-results space-y-2"><p class="text-sm text-gray-500">Loading Test Units...</p></div></div>
+                        <div class="flex items-center justify-between text-sm"><span id="unitPickerPageInfo" class="text-gray-500"></span><div class="flex gap-2"><button type="button" onclick="changeUnitPickerPage(-1)" class="pager-button">Previous</button><button type="button" onclick="changeUnitPickerPage(1)" class="pager-button">Next</button></div></div>
+                    </div>
+
+                    <div>
+                        <label class="field-label">Description</label>
+                        <textarea id="comboDescription" rows="3" placeholder="Description" class="border p-3 w-full rounded"></textarea>
+                    </div>
+
+                    <div>
+                        <label for="comboImageFile" class="field-label">Group image</label>
+                        <input type="file" id="comboImageFile" title="Upload group test image" class="border p-3 w-full rounded" accept="image/*" onchange="previewLabImage('groupImagePreview', this.files[0])" />
+                        <div class="image-preview-wrap mt-3"><img id="groupImagePreview" class="image-preview" src="icons/lab-test-default.svg" alt="Group test image preview"><div class="image-preview-copy"><strong>Group Test image</strong><span>Uploaded image preview. A lab illustration is used when no image is selected.</span></div></div>
+                    </div>
+
+                    <div class="flex gap-3 flex-wrap">
+                        <button id="saveGroupButton" onclick="saveCombo()" class="primary-action"><i class="fa-solid fa-layer-group mr-2"></i>Save Group Test</button>
+                        <button id="resetGroupButton" onclick="resetComboForm()" class="secondary-action">Reset form</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="combo-test-form" class="workflow-card combo-card">
+            <div class="section-heading mb-6"><span class="section-icon"><i class="fa-solid fa-boxes-stacked"></i></span><div><span class="step-pill">Step 03 · Bundle</span><h2 class="text-xl md:text-2xl font-bold text-gray-800 mt-2">Combo Test</h2><p class="text-sm text-gray-500">Combine saved Group Tests into a customer-ready package.</p></div><span id="finalComboStatus" class="text-sm ml-auto"></span></div>
+            <div class="grid gap-3 md:grid-cols-2">
+                <div><label class="field-label" for="finalComboName">Combo Test Name</label><input id="finalComboName" placeholder="e.g. Complete wellness package"></div>
+                <div class="grid grid-cols-2 gap-3"><div><label class="field-label" for="finalComboPrice">Combo price</label><input id="finalComboPrice" type="number" placeholder="0.00"></div><div><label class="field-label" for="finalComboDiscount">Discount (%)</label><input id="finalComboDiscount" type="number" placeholder="0"></div></div>
+                <div class="md:col-span-2 flex items-end justify-between gap-3"><label for="groupPickerSearch" class="field-label mb-0">Choose Group Tests</label><span id="groupSelectionCount" class="step-pill">0 selected</span></div>
+                <input id="groupPickerSearch" type="search" oninput="searchGroupPicker()" placeholder="Search group tests by name..." class="filter-control" />
+                <details class="filter-dropdown"><summary id="groupCategoryFilterLabel">All lab categories</summary><div class="filter-dropdown-menu"><input type="search" placeholder="Find categories..." oninput="renderPickerFilterOptions('groupCategoryOptions','groupCategory',this.value)" class="filter-menu-search"><div id="groupCategoryOptions" class="filter-options"></div></div></details>
+                <button type="button" onclick="clearGroupPickerFilters()" class="helper-action text-xs">Clear category filter</button>
+                <div class="flex flex-wrap gap-2 text-xs md:col-span-2"><button type="button" onclick="setVisibleGroups(true)" class="helper-action">Select visible</button><button type="button" onclick="setVisibleGroups(false)" class="helper-action">Clear visible</button><button type="button" onclick="clearAllGroups()" class="helper-action text-red-700">Clear selection</button></div>
+                <div id="selectedGroupChips" class="md:col-span-2 flex flex-wrap gap-2"></div>
+                <div id="finalComboGroupSelect" class="picker-shell md:col-span-2"><div class="picker-results space-y-2"><p class="text-sm text-gray-500">Loading Group Tests...</p></div></div>
+                <div class="md:col-span-2 flex items-center justify-between text-sm"><span id="groupPickerPageInfo" class="text-gray-500"></span><div class="flex gap-2"><button type="button" onclick="changeGroupPickerPage(-1)" class="pager-button">Previous</button><button type="button" onclick="changeGroupPickerPage(1)" class="pager-button">Next</button></div></div>
+                <div class="md:col-span-2"><label class="field-label" for="finalComboDescription">Description</label><textarea id="finalComboDescription" rows="2" placeholder="Describe what this package includes"></textarea></div>
+                <div class="md:col-span-2"><label class="field-label" for="finalComboImageFile">Combo image</label><input id="finalComboImageFile" type="file" accept="image/*" onchange="previewLabImage('finalComboImagePreview', this.files[0])"><div class="image-preview-wrap mt-3"><img id="finalComboImagePreview" class="image-preview" src="icons/lab-test-default.svg" alt="Combo test image preview"><div class="image-preview-copy"><strong>Combo Test image</strong><span>Uploaded image preview. A lab illustration is used when no image is selected.</span></div></div></div>
+                <div class="flex gap-3 flex-wrap md:col-span-2"><button id="saveFinalComboButton" onclick="saveFinalCombo()" class="primary-action"><i class="fa-solid fa-box-open mr-2"></i>Save Combo Test</button><button onclick="resetFinalComboForm()" class="secondary-action">Reset form</button></div>
+            </div>
+        </div>
+
+            <div id="saved-catalogue" class="data-panel">
+            <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between mb-5">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-800">Test Units</h2>
+                    <p class="text-sm text-gray-500">Individual saved tests available for grouping.</p>
+                </div>
+                <input id="searchTestInput" type="search" placeholder="Search test units..." oninput="searchTests()" class="list-search w-full md:w-80" />
+            </div>
+
+            <div id="testList" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3"></div>
+            <div class="flex items-center justify-between mt-5 text-sm"><span id="testListPageInfo" class="text-gray-500"></span><div class="flex gap-2"><button type="button" onclick="changeTestListPage(-1)" class="border px-3 py-1 rounded">Previous</button><button type="button" onclick="changeTestListPage(1)" class="border px-3 py-1 rounded">Next</button></div></div>
+        </div>
+
+        <div class="data-panel">
+            <div class="flex items-center justify-between mb-5">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-800">Group Tests</h2>
+                    <p class="text-sm text-gray-500">Saved groups made from Test Units.</p>
+                </div>
+            </div>
+            <input id="searchGroupInput" type="search" placeholder="Search group tests..." oninput="searchGroups()" class="list-search w-full md:w-80 mb-4" />
+            <div id="comboList" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3"></div>
+            <div class="flex items-center justify-between mt-5 text-sm"><span id="groupListPageInfo" class="text-gray-500"></span><div class="flex gap-2"><button type="button" onclick="changeGroupListPage(-1)" class="border px-3 py-1 rounded">Previous</button><button type="button" onclick="changeGroupListPage(1)" class="border px-3 py-1 rounded">Next</button></div></div>
+        </div>
+        <div class="data-panel"><h2 class="text-2xl font-bold text-gray-800 mb-5">Combo Tests</h2><input id="searchFinalComboInput" type="search" placeholder="Search combo tests..." oninput="searchFinalCombos()" class="list-search w-full md:w-80 mb-4"><div id="finalComboList" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3"></div><div class="flex items-center justify-between mt-5 text-sm"><span id="finalComboListPageInfo" class="text-gray-500"></span><div class="flex gap-2"><button type="button" onclick="changeFinalComboListPage(-1)" class="pager-button">Previous</button><button type="button" onclick="changeFinalComboListPage(1)" class="pager-button">Next</button></div></div></div>
+    </main>
+
+    <script type="module">
+        import { deleteMediaIfUnused } from './cloudinary-client.js'
+        import { uploadAppwriteMedia } from './appwrite-media-client.js'
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"
+        import {
+            getFirestore,
+            collection,
+            addDoc,
+            getDocs,
+            deleteDoc,
+            doc,
+            updateDoc
+        } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAnbCvZ0q1qVVpIzPb_0ql87eTz8CmVMho",
+            authDomain: "mediginis-6a93c.firebaseapp.com",
+            projectId: "mediginis-6a93c",
+            storageBucket: "mediginis-6a93c.firebasestorage.app",
+            messagingSenderId: "995354962325",
+            appId: "1:995354962325:web:5bb50a46d16a3d2497ae9c",
+            measurementId: "G-B2E67R8C3P"
+        }
+
+        const app = initializeApp(firebaseConfig)
+        const db = getFirestore(app)
+
+        const testCategorySelect = document.getElementById('testCategorySelect')
+        const testSubcategorySelect = document.getElementById('testSubcategorySelect')
+        const comboCategorySelect = document.getElementById('comboCategorySelect')
+        const comboSubcategorySelect = document.getElementById('comboSubcategorySelect')
+        const comboTestSelect = document.getElementById('comboTestSelect')
+        const finalComboGroupSelect = document.getElementById('finalComboGroupSelect')
+
+        let tests = []
+        let combos = []
+        let finalCombos = []
+        let editFinalComboId = null
+        const selectedUnitIds = new Set()
+        const selectedGroupIds = new Set()
+        const selectedUnitCategoryIds = new Set()
+        const selectedUnitSubcategoryIds = new Set()
+        const selectedGroupCategoryIds = new Set()
+        const pickerPageSize = 30
+        let unitPickerPage = 0
+        let groupPickerPage = 0
+        let visibleUnitIds = []
+        let visibleGroupIds = []
+        let testListPage = 0
+        let groupListPage = 0
+        let finalComboListPage = 0
+        let inlineCategoryPage = 0
+        let inlineSubcategoryPage = 0
+        let categories = []
+        let subcategories = []
+        let editTestId = null
+        let editComboId = null
+        let editInlineCategoryId = null
+        let editInlineSubcategoryId = null
+        let currentTestImageUrl = ''
+        let currentTestImages = []
+        let currentComboImageUrl = ''
+        let currentFinalComboImageUrl = ''
+        const previewObjectUrls = new Map()
+
+        function showMessage(elementId, message, color = 'text-green-600') {
+            const el = document.getElementById(elementId)
+            el.textContent = message
+            el.className = `text-sm ${color}`
+            setTimeout(() => { el.textContent = '' }, 3000)
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))
+        }
+
+        window.previewLabImage = function (imageId, file) {
+            const preview = document.getElementById(imageId)
+            const oldPreviewUrl = previewObjectUrls.get(imageId)
+            if (oldPreviewUrl) { URL.revokeObjectURL(oldPreviewUrl); previewObjectUrls.delete(imageId) }
+            if (file) {
+                if (file.type && !file.type.startsWith('image/')) { preview.src = 'icons/lab-test-default.svg'; return }
+                const objectUrl = URL.createObjectURL(file)
+                previewObjectUrls.set(imageId, objectUrl)
+                preview.src = objectUrl
+                return
+            }
+            const savedImage = imageId === 'testImagePreview' ? currentTestImageUrl : imageId === 'groupImagePreview' ? currentComboImageUrl : currentFinalComboImageUrl
+            preview.src = savedImage || 'icons/lab-test-default.svg'
+        }
+
+        function setLoading(isLoading, message = 'Working...') {
+            const loader = document.getElementById('globalLoader')
+            const text = document.getElementById('globalLoaderText')
+            loader.classList.toggle('hidden', !isLoading)
+            text.textContent = message
+            document.querySelectorAll('button, input, select, textarea').forEach(el => {
+                if (el.id !== 'globalLoader') el.disabled = isLoading
+            })
+        }
+
+        async function uploadImage(file) {
+            if (!file) return ''
+            return uploadAppwriteMedia(file)
+        }
+
+        async function cleanupReplacedMedia(oldUrls, newUrls) {
+            const kept = new Set((newUrls || []).filter(Boolean))
+            const old = [...new Set((oldUrls || []).filter(Boolean))].filter(url => !kept.has(url))
+            let failed = false
+            for (const url of old) {
+                try { await deleteMediaIfUnused(url) }
+                catch (error) { failed = true; console.error('Record saved, but old image cleanup failed:', error) }
+            }
+            return failed
+        }
+
+        async function loadCategories() {
+            const snap = await getDocs(collection(db, 'lab_test_categories'))
+            categories = []
+            snap.forEach(docSnap => {
+                const category = { id: docSnap.id, ...(docSnap.data()) }
+                categories.push(category)
+            })
+
+            renderTestCategoryOptions()
+            renderComboCategoryOptions()
+            renderPickerFilterOptions('unitCategoryOptions', 'category', '')
+            renderPickerFilterOptions('groupCategoryOptions', 'groupCategory', '')
+            renderInlineCategorySelect()
+            renderInlineTaxonomyLists()
+        }
+
+        async function loadSubcategories() {
+            const snap = await getDocs(collection(db, 'lab_test_subcategories'))
+            subcategories = []
+            snap.forEach(docSnap => {
+                subcategories.push({ id: docSnap.id, ...(docSnap.data()) })
+            })
+            updateTestSubcategories()
+            updateComboSubcategories()
+            renderPickerFilterOptions('unitSubcategoryOptions', 'subcategory', '')
+            renderInlineTaxonomyLists()
+        }
+
+        function updateTestSubcategories() {
+            const categoryId = testCategorySelect.value
+            const previousValue = testSubcategorySelect.value
+            const query = document.getElementById('testSubcategorySearch').value.trim().toLowerCase()
+            testSubcategorySelect.innerHTML = '<option value="">Select subcategory</option>'
+            const available = subcategories.filter(sc => (!categoryId || sc.categoryId === categoryId) && (sc.name || '').toLowerCase().includes(query))
+            const selected = subcategories.find(item => item.id === previousValue)
+            if (selected && (!categoryId || selected.categoryId === categoryId) && !available.some(item => item.id === selected.id)) available.unshift(selected)
+            const displayItems = available.slice(0, 50)
+            document.getElementById('testSubcategorySearchHint').textContent = available.length > displayItems.length ? `Showing 50 of ${available.length}. Search to narrow.` : `${available.length} subcategories available.`
+            displayItems.forEach(sc => {
+                testSubcategorySelect.innerHTML += `<option value="${escapeHtml(sc.id)}">${escapeHtml(sc.name)}</option>`
+            })
+            if (available.some(item => item.id === previousValue)) testSubcategorySelect.value = previousValue
+        }
+
+        function updateComboSubcategories() {
+            const categoryId = comboCategorySelect.value
+            const previousValue = comboSubcategorySelect.value
+            const query = document.getElementById('comboSubcategorySearch').value.trim().toLowerCase()
+            comboSubcategorySelect.innerHTML = '<option value="">Select subcategory</option>'
+            const available = subcategories.filter(sc => (!categoryId || sc.categoryId === categoryId) && (sc.name || '').toLowerCase().includes(query))
+            const selected = subcategories.find(item => item.id === previousValue)
+            if (selected && (!categoryId || selected.categoryId === categoryId) && !available.some(item => item.id === selected.id)) available.unshift(selected)
+            const displayItems = available.slice(0, 50)
+            document.getElementById('comboSubcategorySearchHint').textContent = available.length > displayItems.length ? `Showing 50 of ${available.length}. Search to narrow.` : `${available.length} subcategories available.`
+            displayItems.forEach(sc => {
+                comboSubcategorySelect.innerHTML += `<option value="${escapeHtml(sc.id)}">${escapeHtml(sc.name)}</option>`
+            })
+            if (available.some(item => item.id === previousValue)) comboSubcategorySelect.value = previousValue
+        }
+
+        window.renderTestCategoryOptions = function () {
+            const current = testCategorySelect.value
+            const query = document.getElementById('testCategorySearch').value.trim().toLowerCase()
+            const matches = categories.filter(item => (item.name || '').toLowerCase().includes(query))
+            const selected = categories.find(item => item.id === current)
+            if (selected && !matches.some(item => item.id === selected.id)) matches.unshift(selected)
+            const displayed = matches.slice(0, 50)
+            document.getElementById('testCategorySearchHint').textContent = matches.length > displayed.length ? `Showing 50 of ${matches.length}. Search to narrow.` : `${matches.length} categories available.`
+            testCategorySelect.innerHTML = '<option value="">Select lab category</option>' + displayed.map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join('')
+            if (matches.some(item => item.id === current)) testCategorySelect.value = current
+            updateTestSubcategories()
+        }
+        window.renderComboCategoryOptions = function () {
+            const current = comboCategorySelect.value
+            const query = document.getElementById('comboCategorySearch').value.trim().toLowerCase()
+            const matches = categories.filter(item => (item.name || '').toLowerCase().includes(query))
+            const selected = categories.find(item => item.id === current)
+            if (selected && !matches.some(item => item.id === selected.id)) matches.unshift(selected)
+            const displayed = matches.slice(0, 50)
+            document.getElementById('comboCategorySearchHint').textContent = matches.length > displayed.length ? `Showing 50 of ${matches.length}. Search to narrow.` : `${matches.length} categories available.`
+            comboCategorySelect.innerHTML = '<option value="">Select lab category</option>' + displayed.map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join('')
+            if (matches.some(item => item.id === current)) comboCategorySelect.value = current
+            updateComboSubcategories()
+        }
+
+        function updateFilterLabels() {
+            document.getElementById('unitCategoryFilterLabel').textContent = selectedUnitCategoryIds.size ? `${selectedUnitCategoryIds.size} categories selected` : 'All lab categories'
+            document.getElementById('unitSubcategoryFilterLabel').textContent = selectedUnitSubcategoryIds.size ? `${selectedUnitSubcategoryIds.size} subcategories selected` : 'All subcategories'
+            document.getElementById('groupCategoryFilterLabel').textContent = selectedGroupCategoryIds.size ? `${selectedGroupCategoryIds.size} categories selected` : 'All lab categories'
+        }
+
+        window.renderPickerFilterOptions = function (targetId, type, query = '') {
+            const target = document.getElementById(targetId)
+            const normalizedQuery = query.trim().toLowerCase()
+            let items = type === 'subcategory'
+                ? subcategories.filter(item => !selectedUnitCategoryIds.size || selectedUnitCategoryIds.has(item.categoryId))
+                : categories
+            items = items.filter(item => (item.name || '').toLowerCase().includes(normalizedQuery))
+            const selectedSet = type === 'groupCategory' ? selectedGroupCategoryIds : type === 'subcategory' ? selectedUnitSubcategoryIds : selectedUnitCategoryIds
+            const selectionType = type === 'groupCategory' ? 'groupCategory' : type === 'subcategory' ? 'subcategory' : 'category'
+            const displayed = items.slice(0, 50)
+            target.innerHTML = displayed.length ? displayed.map(item => `<label class="filter-option"><input type="checkbox" value="${escapeHtml(item.id)}" ${selectedSet.has(item.id) ? 'checked' : ''} onchange="togglePickerFilter('${selectionType}',this.value,this.checked)"><span>${escapeHtml(item.name)}</span></label>`).join('') + (items.length > displayed.length ? `<p class="filter-results-note">Showing 50 of ${items.length}; search to narrow.</p>` : '') : '<p class="px-2 py-3 text-xs text-gray-400">No matching options.</p>'
+            updateFilterLabels()
+        }
+
+        window.togglePickerFilter = function (type, id, checked) {
+            const targetSet = type === 'groupCategory' ? selectedGroupCategoryIds : type === 'subcategory' ? selectedUnitSubcategoryIds : selectedUnitCategoryIds
+            checked ? targetSet.add(id) : targetSet.delete(id)
+            if (type === 'category') {
+                const availableSubcategories = new Set(subcategories.filter(item => !selectedUnitCategoryIds.size || selectedUnitCategoryIds.has(item.categoryId)).map(item => item.id))
+                Array.from(selectedUnitSubcategoryIds).forEach(subcategoryId => { if (!availableSubcategories.has(subcategoryId)) selectedUnitSubcategoryIds.delete(subcategoryId) })
+                const subSearch = document.querySelector('#unitSubcategoryOptions')?.previousElementSibling?.value || ''
+                renderPickerFilterOptions('unitSubcategoryOptions', 'subcategory', subSearch)
+                unitPickerPage = 0
+                renderUnitPicker()
+            } else if (type === 'subcategory') {
+                unitPickerPage = 0
+                renderUnitPicker()
+            } else {
+                groupPickerPage = 0
+                renderGroupPicker()
+            }
+            updateFilterLabels()
+            const optionTarget = type === 'groupCategory' ? 'groupCategoryOptions' : type === 'subcategory' ? 'unitSubcategoryOptions' : 'unitCategoryOptions'
+            const menuSearch = document.getElementById(optionTarget)?.previousElementSibling?.value || ''
+            renderPickerFilterOptions(optionTarget, type, menuSearch)
+        }
+
+        window.clearUnitPickerFilters = function () {
+            selectedUnitCategoryIds.clear(); selectedUnitSubcategoryIds.clear(); unitPickerPage = 0
+            renderPickerFilterOptions('unitCategoryOptions', 'category', '')
+            renderPickerFilterOptions('unitSubcategoryOptions', 'subcategory', '')
+            renderUnitPicker()
+        }
+        window.clearGroupPickerFilters = function () {
+            selectedGroupCategoryIds.clear(); groupPickerPage = 0
+            renderPickerFilterOptions('groupCategoryOptions', 'groupCategory', '')
+            renderGroupPicker()
+        }
+
+        function getFilteredUnitPickerTests() {
+            const query = (document.getElementById('unitPickerSearch')?.value || '').trim().toLowerCase()
+            return tests.filter(test => (test.name || '').toLowerCase().includes(query) && (!selectedUnitCategoryIds.size || selectedUnitCategoryIds.has(test.categoryId)) && (!selectedUnitSubcategoryIds.size || selectedUnitSubcategoryIds.has(test.subCategoryId)))
+        }
+
+        function getFilteredGroupPickerTests() {
+            const query = (document.getElementById('groupPickerSearch')?.value || '').trim().toLowerCase()
+            return combos.filter(group => (group.name || '').toLowerCase().includes(query) && (!selectedGroupCategoryIds.size || selectedGroupCategoryIds.has(group.categoryId)))
+        }
+
+        async function loadTests() {
+            const snap = await getDocs(collection(db, 'tests'))
+            tests = []
+            comboTestSelect.innerHTML = ''
+            finalComboGroupSelect.innerHTML = ''
+
+            snap.forEach(docSnap => {
+                const item = { id: docSnap.id, ...(docSnap.data()) }
+                tests.push(item)
+            })
+            Array.from(selectedUnitIds).forEach(id => { if (!tests.some(item => item.id === id)) selectedUnitIds.delete(id) })
+            document.getElementById('unitTotalMetric').textContent = tests.length.toLocaleString()
+            renderTests(tests)
+            renderUnitPicker()
+        }
+
+        async function loadCombos() {
+            const snap = await getDocs(collection(db, 'test_groups'))
+            combos = []
+            snap.forEach(docSnap => combos.push({ id: docSnap.id, ...(docSnap.data()) }))
+            Array.from(selectedGroupIds).forEach(id => { if (!combos.some(item => item.id === id)) selectedGroupIds.delete(id) })
+            document.getElementById('groupTotalMetric').textContent = combos.length.toLocaleString()
+            renderCombos()
+            renderGroupPicker()
+        }
+
+        async function loadFinalCombos() {
+            const snap = await getDocs(collection(db, 'test_combos'))
+            finalCombos = []
+            snap.forEach(docSnap => finalCombos.push({ id: docSnap.id, ...(docSnap.data()) }))
+            document.getElementById('comboTotalMetric').textContent = finalCombos.length.toLocaleString()
+            renderFinalCombos()
+        }
+
+        function getCategoryName(id) {
+            return categories.find(c => c.id === id)?.name || 'Unknown'
+        }
+
+        function getSubcategoryName(id) {
+            return subcategories.find(sc => sc.id === id)?.name || 'Unknown'
+        }
+
+        function renderInlineTaxonomyLists() {
+            const categoryList = document.getElementById('inlineCategoryList')
+            const subcategoryList = document.getElementById('inlineSubcategoryList')
+            if (!categoryList || !subcategoryList) return
+            const categoryQuery = (document.getElementById('inlineCategorySearch')?.value || '').trim().toLowerCase()
+            const filteredCategories = categories.filter(item => (item.name || '').toLowerCase().includes(categoryQuery))
+            const subcategoryQuery = (document.getElementById('inlineSubcategorySearch')?.value || '').trim().toLowerCase()
+            const selectedCategoryId = document.getElementById('inlineSubcategoryListCategory')?.value || ''
+            const filteredSubcategories = subcategories.filter(item => (!selectedCategoryId || item.categoryId === selectedCategoryId) && ((item.name || '').toLowerCase().includes(subcategoryQuery) || getCategoryName(item.categoryId).toLowerCase().includes(subcategoryQuery)))
+            inlineCategoryPage = Math.min(inlineCategoryPage, Math.max(0, Math.ceil(filteredCategories.length / pickerPageSize) - 1))
+            inlineSubcategoryPage = Math.min(inlineSubcategoryPage, Math.max(0, Math.ceil(filteredSubcategories.length / pickerPageSize) - 1))
+            const categoryStart = inlineCategoryPage * pickerPageSize
+            const subcategoryStart = inlineSubcategoryPage * pickerPageSize
+            const categoryPage = filteredCategories.slice(categoryStart, categoryStart + pickerPageSize)
+            const subcategoryPage = filteredSubcategories.slice(subcategoryStart, subcategoryStart + pickerPageSize)
+            document.getElementById('inlineCategoryListInfo').textContent = filteredCategories.length ? `Showing ${categoryStart + 1}–${Math.min(categoryStart + pickerPageSize, filteredCategories.length)} of ${filteredCategories.length} categories` : `0 of ${categories.length} categories`
+            document.getElementById('inlineSubcategoryListInfo').textContent = filteredSubcategories.length ? `Showing ${subcategoryStart + 1}–${Math.min(subcategoryStart + pickerPageSize, filteredSubcategories.length)} of ${filteredSubcategories.length} subcategories` : `0 of ${subcategories.length} subcategories`
+            categoryList.innerHTML = categoryPage.length ? categoryPage.map(category => `<div class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2"><div class="min-w-0"><p class="truncate text-sm font-semibold text-slate-800">${escapeHtml(category.name)}</p><p class="text-xs text-slate-500">${subcategories.filter(item => item.categoryId === category.id).length} subcategories</p></div><div class="flex shrink-0 gap-2"><button onclick="editInlineCategory('${escapeHtml(category.id)}')" class="helper-action text-xs">Edit</button><button onclick="deleteInlineCategory('${escapeHtml(category.id)}')" class="helper-action text-xs text-red-700">Delete</button></div></div>`).join('') : `<p class="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-500">${categories.length ? 'No categories match this search.' : 'No lab categories yet. Add one above to get started.'}</p>`
+            subcategoryList.innerHTML = subcategoryPage.length ? subcategoryPage.map(item => `<div class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2"><div class="min-w-0"><p class="truncate text-sm font-semibold text-slate-800">${escapeHtml(item.name)}</p><p class="text-xs text-slate-500">${escapeHtml(getCategoryName(item.categoryId))}</p></div><div class="flex shrink-0 gap-2"><button onclick="editInlineSubcategory('${escapeHtml(item.id)}')" class="helper-action text-xs">Edit</button><button onclick="deleteInlineSubcategory('${escapeHtml(item.id)}')" class="helper-action text-xs text-red-700">Delete</button></div></div>`).join('') : `<p class="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-500">${subcategories.length ? 'No subcategories match these filters.' : 'No subcategories yet.'}</p>`
+        }
+
+        window.renderInlineCategorySelect = function () {
+            const categorySelect = document.getElementById('inlineSubcategoryCategory')
+            const categoryValue = categorySelect.value
+            const query = (document.getElementById('inlineSubcategoryCategorySearch')?.value || '').trim().toLowerCase()
+            const matches = categories.filter(item => (item.name || '').toLowerCase().includes(query))
+            const selected = categories.find(item => item.id === categoryValue)
+            if (selected && !matches.some(item => item.id === selected.id)) matches.unshift(selected)
+            categorySelect.innerHTML = '<option value="">Choose category</option>' + matches.slice(0, 50).map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join('')
+            if (matches.some(item => item.id === categoryValue)) categorySelect.value = categoryValue
+            const assignmentHint = document.getElementById('inlineSubcategoryCategoryHint')
+            if (assignmentHint) assignmentHint.textContent = matches.length > 50 ? `Showing first 50 of ${matches.length}; search to narrow.` : `${matches.length} categories available.`
+            renderInlineSubcategoryListCategories()
+        }
+
+        window.renderInlineSubcategoryListCategories = function () {
+            const listSelect = document.getElementById('inlineSubcategoryListCategory')
+            const listValue = listSelect.value
+            const query = (document.getElementById('inlineSubcategoryListFilterSearch')?.value || '').trim().toLowerCase()
+            const matches = categories.filter(item => (item.name || '').toLowerCase().includes(query))
+            const selected = categories.find(item => item.id === listValue)
+            if (selected && !matches.some(item => item.id === selected.id)) matches.unshift(selected)
+            listSelect.innerHTML = '<option value="">All categories</option>' + matches.slice(0, 50).map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join('')
+            if (categories.some(item => item.id === listValue)) listSelect.value = listValue
+            const filterSearch = document.getElementById('inlineSubcategoryListFilterSearch')
+            if (filterSearch) filterSearch.title = matches.length > 50 ? `Showing first 50 of ${matches.length}; refine your search.` : `${matches.length} categories`
+        }
+
+        window.searchInlineCategories = function () { inlineCategoryPage = 0; renderInlineTaxonomyLists() }
+        window.searchInlineSubcategories = function () { inlineSubcategoryPage = 0; renderInlineTaxonomyLists() }
+        window.changeInlineCategoryPage = function (delta) {
+            const query = document.getElementById('inlineCategorySearch').value.trim().toLowerCase()
+            const count = categories.filter(item => (item.name || '').toLowerCase().includes(query)).length
+            inlineCategoryPage = Math.max(0, Math.min(Math.max(0, Math.ceil(count / pickerPageSize) - 1), inlineCategoryPage + delta))
+            renderInlineTaxonomyLists()
+        }
+        window.changeInlineSubcategoryPage = function (delta) {
+            const query = document.getElementById('inlineSubcategorySearch').value.trim().toLowerCase()
+            const categoryId = document.getElementById('inlineSubcategoryListCategory').value
+            const count = subcategories.filter(item => (!categoryId || item.categoryId === categoryId) && ((item.name || '').toLowerCase().includes(query) || getCategoryName(item.categoryId).toLowerCase().includes(query))).length
+            inlineSubcategoryPage = Math.max(0, Math.min(Math.max(0, Math.ceil(count / pickerPageSize) - 1), inlineSubcategoryPage + delta))
+            renderInlineTaxonomyLists()
+        }
+
+        window.saveInlineCategory = async function () {
+            const name = document.getElementById('inlineCategoryName').value.trim()
+            if (!name) return showMessage('inlineCategoryStatus', 'Enter a category name.', 'text-red-600')
+            if (categories.some(item => item.name.toLowerCase() === name.toLowerCase() && item.id !== editInlineCategoryId)) return showMessage('inlineCategoryStatus', 'That lab category already exists.', 'text-red-600')
+            setLoading(true, 'Saving lab category...')
+            try {
+                if (editInlineCategoryId) {
+                    const id = editInlineCategoryId
+                    await updateDoc(doc(db, 'lab_test_categories', id), { name, updatedAt: Date.now() })
+                    await Promise.all([
+                        ...tests.filter(item => item.categoryId === id).map(item => updateDoc(doc(db, 'tests', item.id), { category: name, updatedAt: Date.now() })),
+                        ...combos.filter(item => item.categoryId === id).map(item => updateDoc(doc(db, 'test_groups', item.id), { category: name, updatedAt: Date.now() }))
+                    ])
+                } else await addDoc(collection(db, 'lab_test_categories'), { name, createdAt: Date.now(), updatedAt: Date.now() })
+                resetInlineCategoryForm()
+                await loadCategories()
+                await loadTests()
+                await loadCombos()
+                showMessage('inlineCategoryStatus', 'Lab category saved.')
+            } catch (error) { console.error(error); showMessage('inlineCategoryStatus', 'Could not save lab category.', 'text-red-600') }
+            finally { setLoading(false) }
+        }
+        window.editInlineCategory = function (id) {
+            const category = categories.find(item => item.id === id)
+            if (!category) return
+            editInlineCategoryId = id
+            document.getElementById('inlineCategoryName').value = category.name
+            document.getElementById('inlineCategorySave').textContent = 'Save changes'
+            document.getElementById('inlineCategoryCancel').classList.remove('hidden')
+            document.getElementById('inlineLabTaxonomy').scrollIntoView({ behavior: 'smooth', block: 'center' })
+            document.getElementById('inlineCategoryName').focus({ preventScroll: true })
+        }
+        window.resetInlineCategoryForm = function () {
+            editInlineCategoryId = null
+            document.getElementById('inlineCategoryName').value = ''
+            document.getElementById('inlineCategorySave').textContent = 'Add category'
+            document.getElementById('inlineCategoryCancel').classList.add('hidden')
+        }
+        window.deleteInlineCategory = async function (id) {
+            if (subcategories.some(item => item.categoryId === id) || tests.some(item => item.categoryId === id) || combos.some(item => item.categoryId === id)) return showMessage('inlineCategoryStatus', 'This category is in use. Remove its subcategories and update linked tests first.', 'text-red-600')
+            if (!confirm('Delete this lab category?')) return
+            setLoading(true, 'Deleting lab category...')
+            try { await deleteDoc(doc(db, 'lab_test_categories', id)); await loadCategories(); showMessage('inlineCategoryStatus', 'Lab category deleted.') }
+            catch (error) { console.error(error); showMessage('inlineCategoryStatus', 'Could not delete lab category.', 'text-red-600') }
+            finally { setLoading(false) }
+        }
+
+        window.saveInlineSubcategory = async function () {
+            const name = document.getElementById('inlineSubcategoryName').value.trim()
+            const categoryId = document.getElementById('inlineSubcategoryCategory').value
+            if (!categoryId || !name) return showMessage('inlineSubcategoryStatus', 'Choose a category and enter a subcategory name.', 'text-red-600')
+            if (subcategories.some(item => item.categoryId === categoryId && item.name.toLowerCase() === name.toLowerCase() && item.id !== editInlineSubcategoryId)) return showMessage('inlineSubcategoryStatus', 'That subcategory already exists in this category.', 'text-red-600')
+            setLoading(true, 'Saving lab subcategory...')
+            try {
+                if (editInlineSubcategoryId) {
+                    const id = editInlineSubcategoryId
+                    await updateDoc(doc(db, 'lab_test_subcategories', id), { name, categoryId, updatedAt: Date.now() })
+                    await Promise.all([
+                        ...tests.filter(item => item.subCategoryId === id).map(item => updateDoc(doc(db, 'tests', item.id), { subCategory: name, categoryId, category: getCategoryName(categoryId), updatedAt: Date.now() })),
+                        ...combos.filter(item => item.subCategoryId === id).map(item => updateDoc(doc(db, 'test_groups', item.id), { subCategory: name, categoryId, category: getCategoryName(categoryId), updatedAt: Date.now() }))
+                    ])
+                } else await addDoc(collection(db, 'lab_test_subcategories'), { name, categoryId, createdAt: Date.now(), updatedAt: Date.now() })
+                resetInlineSubcategoryForm()
+                await loadSubcategories()
+                await loadTests()
+                await loadCombos()
+                showMessage('inlineSubcategoryStatus', 'Lab subcategory saved.')
+            } catch (error) { console.error(error); showMessage('inlineSubcategoryStatus', 'Could not save lab subcategory.', 'text-red-600') }
+            finally { setLoading(false) }
+        }
+        window.editInlineSubcategory = function (id) {
+            const item = subcategories.find(subcategory => subcategory.id === id)
+            if (!item) return
+            editInlineSubcategoryId = id
+            document.getElementById('inlineSubcategoryName').value = item.name
+            document.getElementById('inlineSubcategoryCategorySearch').value = ''
+            renderInlineCategorySelect()
+            document.getElementById('inlineSubcategoryCategory').value = item.categoryId
+            document.getElementById('inlineSubcategorySave').textContent = 'Save changes'
+            document.getElementById('inlineSubcategoryCancel').classList.remove('hidden')
+            document.getElementById('inlineLabTaxonomy').scrollIntoView({ behavior: 'smooth', block: 'center' })
+            document.getElementById('inlineSubcategoryName').focus({ preventScroll: true })
+        }
+        window.resetInlineSubcategoryForm = function () {
+            editInlineSubcategoryId = null
+            document.getElementById('inlineSubcategoryName').value = ''
+            document.getElementById('inlineSubcategorySave').textContent = 'Add'
+            document.getElementById('inlineSubcategoryCancel').classList.add('hidden')
+        }
+        window.deleteInlineSubcategory = async function (id) {
+            if (tests.some(item => item.subCategoryId === id) || combos.some(item => item.subCategoryId === id)) return showMessage('inlineSubcategoryStatus', 'This subcategory is in use by a test or group.', 'text-red-600')
+            if (!confirm('Delete this lab subcategory?')) return
+            setLoading(true, 'Deleting lab subcategory...')
+            try { await deleteDoc(doc(db, 'lab_test_subcategories', id)); await loadSubcategories(); showMessage('inlineSubcategoryStatus', 'Lab subcategory deleted.') }
+            catch (error) { console.error(error); showMessage('inlineSubcategoryStatus', 'Could not delete lab subcategory.', 'text-red-600') }
+            finally { setLoading(false) }
+        }
+
+        function renderTests(list) {
+            const testList = document.getElementById('testList')
+            testList.innerHTML = ''
+            if (list.length === 0) {
+                testList.innerHTML = '<div class="col-span-full text-gray-500">No tests found.</div>'
+                document.getElementById('testListPageInfo').textContent = '0 Test Units'
+                return
+            }
+            testListPage = Math.min(testListPage, Math.max(0, Math.ceil(list.length / pickerPageSize) - 1))
+            const start = testListPage * pickerPageSize
+            const page = list.slice(start, start + pickerPageSize)
+            document.getElementById('testListPageInfo').textContent = `Showing ${start + 1}–${Math.min(start + pickerPageSize, list.length)} of ${list.length}`
+            page.forEach(test => {
+                testList.innerHTML += `
+<div class="data-card p-5">
+    <div class="flex items-center justify-between mb-3">
+        <h3 class="font-semibold text-lg">${test.name}</h3>
+        <div class="flex gap-2">
+            <button onclick="editTest('${test.id}')" class="bg-yellow-500 text-white px-3 py-1 rounded">Edit</button>
+            <button onclick="deleteTest('${test.id}')" class="bg-red-500 text-white px-3 py-1 rounded">Delete</button>
+        </div>
+    </div>
+    <div class="flex gap-4">
+    <img src="${escapeHtml(test.image || 'icons/lab-test-default.svg')}" onerror="this.onerror=null;this.src='icons/lab-test-default.svg'" loading="lazy" class="catalogue-image" alt="${escapeHtml(test.name)} image" />
+        <div class="grow">
+            <p class="text-sm text-gray-500 mb-1">Price: ₹${test.price || 0}</p>
+            <p class="text-sm text-gray-500 mb-1">Discount: ${test.discount || 0}%</p>
+            <p class="text-sm text-gray-500 mb-1">Category: ${test.category}</p>
+            <p class="text-sm text-gray-500 mb-1">Subcategory: ${test.subCategory}</p>
+            <p class="text-sm text-gray-500">${test.description || ''}</p>
+        </div>
+    </div>
+</div>
+`
+            })
+        }
+
+        function renderCombos(source = combos) {
+            const comboList = document.getElementById('comboList')
+            comboList.innerHTML = ''
+            if (source.length === 0) {
+                comboList.innerHTML = `<div class="col-span-full text-gray-500">${combos.length ? 'No matching Group Tests.' : 'No Group Tests yet.'}</div>`
+                document.getElementById('groupListPageInfo').textContent = '0 Group Tests'
+                return
+            }
+            groupListPage = Math.min(groupListPage, Math.max(0, Math.ceil(source.length / pickerPageSize) - 1))
+            const start = groupListPage * pickerPageSize
+            const page = source.slice(start, start + pickerPageSize)
+            document.getElementById('groupListPageInfo').textContent = `Showing ${start + 1}–${Math.min(start + pickerPageSize, source.length)} of ${source.length}`
+            page.forEach(combo => {
+                const selectedTests = combo.testIds?.map(id => tests.find(t => t.id === id)?.name || 'Unknown').filter(Boolean) || []
+                comboList.innerHTML += `
+<div class="data-card p-5">
+    <div class="flex items-center justify-between mb-3">
+        <h3 class="font-semibold text-lg">${combo.name}</h3>
+        <div class="flex gap-2">
+            <button onclick="editCombo('${combo.id}')" class="bg-yellow-500 text-white px-3 py-1 rounded">Edit</button>
+            <button onclick="deleteCombo('${combo.id}')" class="bg-red-500 text-white px-3 py-1 rounded">Delete</button>
+        </div>
+    </div>
+    <div class="flex gap-4">
+    <img src="${escapeHtml(combo.image || 'icons/lab-test-default.svg')}" onerror="this.onerror=null;this.src='icons/lab-test-default.svg'" loading="lazy" class="catalogue-image" alt="${escapeHtml(combo.name)} image" />
+        <div class="grow">
+            <p class="text-sm text-gray-500 mb-1">Price: ₹${combo.price || 0}</p>
+            <p class="text-sm text-gray-500 mb-1">Discount: ${combo.discount || 0}%</p>
+            <p class="text-sm text-gray-500 mb-1">Category: ${combo.category}</p>
+            <p class="text-sm text-gray-500 mb-1">Subcategory: ${combo.subCategory}</p>
+            <p class="text-sm text-gray-500 mb-1">Tests: ${selectedTests.join(', ') || 'None'}</p>
+            <p class="text-sm text-gray-500">${combo.description || ''}</p>
+        </div>
+    </div>
+</div>
+`
+            })
+        }
+
+        function renderFinalCombos() {
+            const list = document.getElementById('finalComboList')
+            const query = (document.getElementById('searchFinalComboInput')?.value || '').trim().toLowerCase()
+            const filteredCombos = finalCombos.filter(combo => !query || (combo.name || '').toLowerCase().includes(query))
+            finalComboListPage = Math.min(finalComboListPage, Math.max(0, Math.ceil(filteredCombos.length / pickerPageSize) - 1))
+            const start = finalComboListPage * pickerPageSize
+            const page = filteredCombos.slice(start, start + pickerPageSize)
+            document.getElementById('finalComboListPageInfo').textContent = filteredCombos.length ? `Showing ${start + 1}–${Math.min(start + pickerPageSize, filteredCombos.length)} of ${filteredCombos.length}` : '0 Combo Tests'
+            list.innerHTML = page.length ? '' : '<div class="text-gray-500">No matching combo tests.</div>'
+            page.forEach(combo => {
+                const names = (combo.groupIds || []).map(id => combos.find(group => group.id === id)?.name || 'Unknown')
+                list.innerHTML += `<div class="data-card p-5"><div class="flex gap-4"><img src="${escapeHtml(combo.image || 'icons/lab-test-default.svg')}" onerror="this.onerror=null;this.src='icons/lab-test-default.svg'" loading="lazy" class="catalogue-image" alt="${escapeHtml(combo.name)} image"><div class="min-w-0 flex-1"><div class="flex justify-between gap-3"><h3 class="font-semibold text-lg">${escapeHtml(combo.name)}</h3><div class="flex gap-2"><button onclick="editFinalCombo('${escapeHtml(combo.id)}')" class="bg-yellow-500 text-white px-3 py-1 rounded">Edit</button><button onclick="deleteFinalCombo('${escapeHtml(combo.id)}')" class="bg-red-600 text-white px-3 py-1 rounded">Delete</button></div></div><p class="text-sm text-gray-500">Price: ₹${combo.price || 0} · Discount: ${combo.discount || 0}%</p><p class="text-sm text-gray-500">Group Tests: ${names.map(escapeHtml).join(', ') || 'None'}</p><p class="text-sm text-gray-500">${escapeHtml(combo.description || '')}</p></div></div></div>`
+            })
+        }
+
+        function renderUnitPicker() {
+            const filtered = getFilteredUnitPickerTests()
+            unitPickerPage = Math.min(unitPickerPage, Math.max(0, Math.ceil(filtered.length / pickerPageSize) - 1))
+            const start = unitPickerPage * pickerPageSize
+            const page = filtered.slice(start, start + pickerPageSize)
+            visibleUnitIds = page.map(item => item.id)
+            comboTestSelect.innerHTML = page.length ? page.map(item => `<label class="flex items-center gap-3 rounded-lg border border-gray-100 px-3 py-2 hover:border-indigo-300 hover:bg-indigo-50"><input type="checkbox" value="${escapeHtml(item.id)}" class="group-unit-checkbox h-4 w-4" ${selectedUnitIds.has(item.id) ? 'checked' : ''} onchange="toggleUnitSelection(this.value,this.checked)"><span class="min-w-0 flex-1"><span class="block font-medium">${escapeHtml(item.name)}</span><span class="block text-xs text-gray-500">${escapeHtml(item.category || 'No category')} · ${escapeHtml(item.subCategory || 'No subcategory')}</span></span><span class="text-xs text-gray-500">₹${Number(item.price || 0)}</span></label>`).join('') : '<p class="text-sm text-gray-500 py-4 text-center">No Test Units match these filters.</p>'
+            document.getElementById('unitPickerPageInfo').textContent = filtered.length ? `Showing ${start + 1}–${Math.min(start + pickerPageSize, filtered.length)} of ${filtered.length}` : '0 Test Units'
+            document.getElementById('unitSelectionCount').textContent = `${selectedUnitIds.size} selected`
+            renderUnitChips()
+        }
+
+        function renderUnitChips() {
+            const chips = document.getElementById('selectedUnitChips')
+            const selected = Array.from(selectedUnitIds).map(id => tests.find(item => item.id === id)).filter(Boolean)
+            chips.innerHTML = selected.slice(0, 20).map(item => `<button type="button" onclick="toggleUnitSelection('${escapeHtml(item.id)}',false)" class="selected-chip">${escapeHtml(item.name)} <span aria-hidden="true">×</span></button>`).join('')
+            if (selected.length > 20) chips.innerHTML += `<span class="text-xs text-gray-500 self-center">+${selected.length - 20} more selected</span>`
+        }
+
+        function renderGroupPicker() {
+            const filtered = getFilteredGroupPickerTests()
+            groupPickerPage = Math.min(groupPickerPage, Math.max(0, Math.ceil(filtered.length / pickerPageSize) - 1))
+            const start = groupPickerPage * pickerPageSize
+            const page = filtered.slice(start, start + pickerPageSize)
+            visibleGroupIds = page.map(item => item.id)
+            finalComboGroupSelect.innerHTML = `<div class="picker-results space-y-2">${page.length ? page.map(item => `<label class="flex items-center gap-3 rounded-lg border border-gray-100 px-3 py-2 hover:border-indigo-300 hover:bg-indigo-50"><input type="checkbox" value="${escapeHtml(item.id)}" class="final-group-checkbox h-4 w-4" ${selectedGroupIds.has(item.id) ? 'checked' : ''} onchange="toggleGroupSelection(this.value,this.checked)"><span class="min-w-0 flex-1"><span class="block font-medium">${escapeHtml(item.name)}</span><span class="block text-xs text-gray-500">${(item.testIds || []).length} Test Units · ${escapeHtml(item.category || 'No category')}</span></span><span class="text-xs text-gray-500">₹${Number(item.price || 0)}</span></label>`).join('') : '<p class="text-sm text-gray-500 py-4 text-center">No Group Tests match these filters.</p>'}</div>`
+            document.getElementById('groupPickerPageInfo').textContent = filtered.length ? `Showing ${start + 1}–${Math.min(start + pickerPageSize, filtered.length)} of ${filtered.length}` : '0 Group Tests'
+            document.getElementById('groupSelectionCount').textContent = `${selectedGroupIds.size} selected`
+            renderGroupChips()
+        }
+
+        function renderGroupChips() {
+            const chips = document.getElementById('selectedGroupChips')
+            const selected = Array.from(selectedGroupIds).map(id => combos.find(item => item.id === id)).filter(Boolean)
+            chips.innerHTML = selected.slice(0, 20).map(item => `<button type="button" onclick="toggleGroupSelection('${escapeHtml(item.id)}',false)" class="selected-chip">${escapeHtml(item.name)} <span aria-hidden="true">×</span></button>`).join('')
+            if (selected.length > 20) chips.innerHTML += `<span class="text-xs text-gray-500 self-center">+${selected.length - 20} more selected</span>`
+        }
+
+        async function saveFinalCombo() {
+            const name = document.getElementById('finalComboName').value.trim()
+            const groupIds = Array.from(selectedGroupIds)
+            if (!name || !groupIds.length) {
+                showMessage('finalComboStatus', 'Enter a name and select at least one Group Test.', 'text-red-600')
+                return
+            }
+            setLoading(true, 'Saving combo test...')
+            try {
+                const previous = editFinalComboId ? finalCombos.find(item => item.id === editFinalComboId) : null
+                const payload = {
+                    name,
+                    price: Number(document.getElementById('finalComboPrice').value) || 0,
+                    discount: Number(document.getElementById('finalComboDiscount').value) || 0,
+                    description: document.getElementById('finalComboDescription').value.trim(),
+                    image: document.getElementById('finalComboImageFile').files[0] ? await uploadImage(document.getElementById('finalComboImageFile').files[0]) : currentFinalComboImageUrl,
+                    groupIds,
+                    updatedAt: Date.now()
+                }
+                if (editFinalComboId) await updateDoc(doc(db, 'test_combos', editFinalComboId), payload)
+                else await addDoc(collection(db, 'test_combos'), { ...payload, createdAt: Date.now() })
+                const cleanupFailed = editFinalComboId && previous?.image !== payload.image
+                    ? await cleanupReplacedMedia([previous?.image], [payload.image])
+                    : false
+                resetFinalComboForm()
+                await loadFinalCombos()
+                showMessage('finalComboStatus', cleanupFailed ? 'Combo Test saved, but its old image could not be removed.' : 'Combo Test saved successfully', cleanupFailed ? 'text-amber-700' : undefined)
+            } catch (error) {
+                console.error(error)
+                showMessage('finalComboStatus', 'Failed to save Combo Test.', 'text-red-600')
+            } finally { setLoading(false) }
+        }
+
+        window.setGroupUnitSelection = function (checked) {
+            visibleUnitIds.forEach(id => checked ? selectedUnitIds.add(id) : selectedUnitIds.delete(id)); renderUnitPicker()
+        }
+        window.setFinalGroupSelection = function (checked) {
+            visibleGroupIds.forEach(id => checked ? selectedGroupIds.add(id) : selectedGroupIds.delete(id)); renderGroupPicker()
+        }
+        window.editFinalCombo = function (id) {
+            const combo = finalCombos.find(item => item.id === id)
+            if (!combo) return
+            editFinalComboId = id
+            document.getElementById('finalComboName').value = combo.name || ''
+            document.getElementById('finalComboPrice').value = combo.price || ''
+            document.getElementById('finalComboDiscount').value = combo.discount || ''
+            document.getElementById('finalComboDescription').value = combo.description || ''
+            currentFinalComboImageUrl = combo.image || ''
+            previewLabImage('finalComboImagePreview')
+            selectedGroupIds.clear()
+            ;(combo.groupIds || []).forEach(id => selectedGroupIds.add(id))
+            renderGroupPicker()
+            document.getElementById('saveFinalComboButton').innerHTML = '<i class="fa-solid fa-floppy-disk mr-2"></i>Update Combo Test'
+            document.querySelector('#finalComboName').scrollIntoView({behavior:'smooth', block:'center'})
+            showMessage('finalComboStatus', 'Editing combo test. Save changes when ready.')
+        }
+        window.deleteFinalCombo = async function (id) {
+            if (!confirm('Delete this combo test?')) return
+            setLoading(true, 'Deleting combo test...')
+            try {
+                const combo = finalCombos.find(item => item.id === id)
+                await deleteDoc(doc(db, 'test_combos', id))
+                try { await deleteMediaIfUnused(combo?.image) }
+                catch (imageError) { console.error('Combo test deleted, but image cleanup failed:', imageError); showMessage('finalComboStatus', 'Deleted, but image cleanup failed. Retry cleanup later.', 'text-amber-700') }
+                await loadFinalCombos()
+                if (!document.getElementById('finalComboStatus').textContent.includes('cleanup failed')) showMessage('finalComboStatus', 'Combo test deleted.')
+            }
+            catch (error) { console.error(error); showMessage('finalComboStatus', 'Failed to delete combo test.', 'text-red-600') }
+            finally { setLoading(false) }
+        }
+        window.resetFinalComboForm = function () {
+            editFinalComboId = null
+            document.getElementById('finalComboName').value = ''
+            document.getElementById('finalComboPrice').value = ''
+            document.getElementById('finalComboDiscount').value = ''
+            document.getElementById('finalComboDescription').value = ''
+            document.getElementById('finalComboImageFile').value = ''
+            currentFinalComboImageUrl = ''
+            previewLabImage('finalComboImagePreview')
+            selectedGroupIds.clear()
+            renderGroupPicker()
+            document.getElementById('saveFinalComboButton').innerHTML = '<i class="fa-solid fa-box-open mr-2"></i>Save Combo Test'
+        }
+
+        window.searchTests = function (resetPage = true) {
+            if (resetPage) testListPage = 0
+            const q = document.getElementById('searchTestInput').value.trim().toLowerCase()
+            const filtered = tests.filter(test =>
+                test.name.toLowerCase().includes(q) ||
+                (test.category || '').toLowerCase().includes(q) ||
+                (test.subCategory || '').toLowerCase().includes(q)
+            )
+            renderTests(filtered)
+        }
+        window.searchGroups = function (resetPage = true) {
+            if (resetPage) groupListPage = 0
+            const q = document.getElementById('searchGroupInput').value.trim().toLowerCase()
+            renderCombos(combos.filter(group => (group.name || '').toLowerCase().includes(q) || (group.category || '').toLowerCase().includes(q) || (group.subCategory || '').toLowerCase().includes(q)))
+        }
+        window.searchFinalCombos = function () { finalComboListPage = 0; renderFinalCombos() }
+        window.searchUnitPicker = function () { unitPickerPage = 0; renderUnitPicker() }
+        window.searchGroupPicker = function () { groupPickerPage = 0; renderGroupPicker() }
+        window.toggleUnitSelection = function (id, checked) { checked ? selectedUnitIds.add(id) : selectedUnitIds.delete(id); renderUnitPicker() }
+        window.toggleGroupSelection = function (id, checked) { checked ? selectedGroupIds.add(id) : selectedGroupIds.delete(id); renderGroupPicker() }
+        window.setVisibleUnits = function (checked) { visibleUnitIds.forEach(id => checked ? selectedUnitIds.add(id) : selectedUnitIds.delete(id)); renderUnitPicker() }
+        window.setVisibleGroups = function (checked) { visibleGroupIds.forEach(id => checked ? selectedGroupIds.add(id) : selectedGroupIds.delete(id)); renderGroupPicker() }
+        window.clearAllUnits = function () { selectedUnitIds.clear(); renderUnitPicker() }
+        window.clearAllGroups = function () { selectedGroupIds.clear(); renderGroupPicker() }
+        window.changeUnitPickerPage = function (delta) {
+            const count = getFilteredUnitPickerTests().length
+            unitPickerPage = Math.max(0, Math.min(Math.max(0, Math.ceil(count / pickerPageSize) - 1), unitPickerPage + delta)); renderUnitPicker()
+        }
+        window.changeGroupPickerPage = function (delta) {
+            const count = getFilteredGroupPickerTests().length
+            groupPickerPage = Math.max(0, Math.min(Math.max(0, Math.ceil(count / pickerPageSize) - 1), groupPickerPage + delta)); renderGroupPicker()
+        }
+        window.changeTestListPage = function (delta) {
+            const q = document.getElementById('searchTestInput').value.trim().toLowerCase()
+            const count = tests.filter(item => (item.name || '').toLowerCase().includes(q) || (item.category || '').toLowerCase().includes(q) || (item.subCategory || '').toLowerCase().includes(q)).length
+            testListPage = Math.max(0, Math.min(Math.max(0, Math.ceil(count / pickerPageSize) - 1), testListPage + delta)); searchTests(false)
+        }
+        window.changeGroupListPage = function (delta) {
+            const q = document.getElementById('searchGroupInput').value.trim().toLowerCase()
+            const count = combos.filter(item => (item.name || '').toLowerCase().includes(q) || (item.category || '').toLowerCase().includes(q) || (item.subCategory || '').toLowerCase().includes(q)).length
+            groupListPage = Math.max(0, Math.min(Math.max(0, Math.ceil(count / pickerPageSize) - 1), groupListPage + delta)); searchGroups(false)
+        }
+        window.changeFinalComboListPage = function (delta) {
+            const q = document.getElementById('searchFinalComboInput').value.trim().toLowerCase()
+            const count = finalCombos.filter(item => !q || (item.name || '').toLowerCase().includes(q)).length
+            finalComboListPage = Math.max(0, Math.min(Math.max(0, Math.ceil(count / pickerPageSize) - 1), finalComboListPage + delta)); renderFinalCombos()
+        }
+
+        async function saveTest() {
+            setLoading(true, 'Saving test...')
+            try {
+                const previous = editTestId ? tests.find(item => item.id === editTestId) : null
+                const name = document.getElementById('testName').value.trim()
+                const price = Number(document.getElementById('testPrice').value)
+                const discount = Number(document.getElementById('testDiscount').value)
+                const categoryId = testCategorySelect.value
+                const subCategoryId = testSubcategorySelect.value
+                const description = document.getElementById('testDescription').value.trim()
+                const files = Array.from(document.getElementById('testImageFile').files)
+
+                if (!name || !categoryId || !subCategoryId) {
+                    showMessage('testStatus', 'Please fill name, category and subcategory.', 'text-red-600')
+                    return
+                }
+
+                const category = getCategoryName(categoryId)
+                const subCategory = getSubcategoryName(subCategoryId)
+                let images = []
+                if (files.length > 0) {
+                    for (const file of files) {
+                        const uploadedUrl = await uploadImage(file)
+                        if (uploadedUrl) images.push(uploadedUrl)
+                    }
+                }
+                if (images.length === 0) images = [...currentTestImages]
+                const image = images[0] || ''
+
+                const payload = {
+                name,
+                price,
+                discount,
+                category,
+                subCategory,
+                categoryId,
+                subCategoryId,
+                description,
+                image,
+                images,
+                updatedAt: Date.now()
+            }
+
+            if (editTestId) {
+                await updateDoc(doc(db, 'tests', editTestId), payload)
+                const cleanupFailed = await cleanupReplacedMedia(
+                    [...(previous?.images || []), previous?.image],
+                    images,
+                )
+                showMessage('testStatus', cleanupFailed ? 'Test updated, but an old image could not be removed.' : 'Test updated successfully', cleanupFailed ? 'text-amber-700' : undefined)
+            } else {
+                await addDoc(collection(db, 'tests'), { ...payload, createdAt: Date.now() })
+                showMessage('testStatus', 'Test added successfully')
+            }
+
+            resetTestForm()
+            await loadTests()
+        } catch (error) {
+            console.error(error)
+            showMessage('testStatus', 'Failed to save test.', 'text-red-600')
+        } finally {
+            setLoading(false)
+        }
+        }
+
+        async function saveCombo() {
+            setLoading(true, 'Saving combo...')
+            try {
+                const previous = editComboId ? combos.find(item => item.id === editComboId) : null
+                const name = document.getElementById('comboName').value.trim()
+                const price = Number(document.getElementById('comboPrice').value)
+                const discount = Number(document.getElementById('comboDiscount').value)
+                const categoryId = comboCategorySelect.value
+                const subCategoryId = comboSubcategorySelect.value
+                const description = document.getElementById('comboDescription').value.trim()
+                const file = document.getElementById('comboImageFile').files[0]
+                const selectedIds = Array.from(selectedUnitIds)
+
+                if (!name || !categoryId || !subCategoryId || selectedIds.length === 0) {
+                    showMessage('comboStatus', 'Complete all fields and select at least one test.', 'text-red-600')
+                    return
+                }
+
+                const category = getCategoryName(categoryId)
+                const subCategory = getSubcategoryName(subCategoryId)
+                const image = file ? await uploadImage(file) : currentComboImageUrl
+
+                const payload = {
+                    name,
+                    price,
+                    discount,
+                    category,
+                    subCategory,
+                    categoryId,
+                    subCategoryId,
+                    description,
+                    image,
+                    testIds: selectedIds,
+                    updatedAt: Date.now()
+                }
+
+                if (editComboId) {
+                    await updateDoc(doc(db, 'test_groups', editComboId), payload)
+                    const cleanupFailed = await cleanupReplacedMedia([previous?.image], [payload.image])
+                    showMessage('comboStatus', cleanupFailed ? 'Combo updated, but its old image could not be removed.' : 'Combo updated successfully', cleanupFailed ? 'text-amber-700' : undefined)
+                } else {
+                    await addDoc(collection(db, 'test_groups'), { ...payload, createdAt: Date.now() })
+                    showMessage('comboStatus', 'Combo added successfully')
+                }
+
+                resetComboForm()
+                await loadCombos()
+            } catch (error) {
+                console.error(error)
+                showMessage('comboStatus', 'Failed to save combo.', 'text-red-600')
+            } finally {
+                setLoading(false)
+            }
+        }
+
+        async function editTest(id) {
+            const test = tests.find(item => item.id === id)
+            if (!test) return
+            editTestId = id
+            currentTestImageUrl = test.image || ''
+            currentTestImages = Array.isArray(test.images) ? [...test.images] : (test.image ? [test.image] : [])
+
+            document.getElementById('testName').value = test.name || ''
+            document.getElementById('testPrice').value = test.price || ''
+            document.getElementById('testDiscount').value = test.discount || ''
+            document.getElementById('testDescription').value = test.description || ''
+            previewLabImage('testImagePreview')
+            document.getElementById('testCategorySearch').value = ''
+            document.getElementById('testSubcategorySearch').value = ''
+            renderTestCategoryOptions()
+            testCategorySelect.value = test.categoryId || ''
+            updateTestSubcategories()
+            testSubcategorySelect.value = test.subCategoryId || ''
+            document.getElementById('saveTestButton').innerHTML = '<i class="fa-solid fa-floppy-disk mr-2"></i>Update Test Unit'
+            showMessage('testStatus', 'Editing test. Save to update.')
+            document.getElementById('test-unit-form').scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }
+
+        async function editCombo(id) {
+            const combo = combos.find(item => item.id === id)
+            if (!combo) return
+            editComboId = id
+            currentComboImageUrl = combo.image || ''
+
+            document.getElementById('comboName').value = combo.name || ''
+            document.getElementById('comboPrice').value = combo.price || ''
+            document.getElementById('comboDiscount').value = combo.discount || ''
+            document.getElementById('comboDescription').value = combo.description || ''
+            previewLabImage('groupImagePreview')
+            document.getElementById('comboCategorySearch').value = ''
+            document.getElementById('comboSubcategorySearch').value = ''
+            renderComboCategoryOptions()
+            comboCategorySelect.value = combo.categoryId || ''
+            updateComboSubcategories()
+            comboSubcategorySelect.value = combo.subCategoryId || ''
+            selectedUnitIds.clear()
+            ;(combo.testIds || []).forEach(id => selectedUnitIds.add(id))
+            renderUnitPicker()
+            document.getElementById('saveGroupButton').innerHTML = '<i class="fa-solid fa-floppy-disk mr-2"></i>Update Group Test'
+            showMessage('comboStatus', 'Editing combo. Save to update.')
+            document.getElementById('group-test-form').scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }
+
+        async function deleteTest(id) {
+            if (!confirm('Delete this test?')) return
+            setLoading(true, 'Deleting test...')
+            try {
+                const test = tests.find(item => item.id === id)
+                await deleteDoc(doc(db, 'tests', id))
+                try { for (const imageUrl of new Set([...(test?.images || []), test?.image].filter(Boolean))) await deleteMediaIfUnused(imageUrl) }
+                catch (imageError) { console.error('Test deleted, but image cleanup failed:', imageError); showMessage('testStatus', 'Test deleted, but image cleanup failed. Retry cleanup later.', 'text-amber-700') }
+                await loadTests()
+                await loadCombos()
+                if (!document.getElementById('testStatus').textContent.includes('cleanup failed')) showMessage('testStatus', 'Test deleted')
+            } catch (error) {
+                console.error(error)
+                showMessage('testStatus', 'Failed to delete test.', 'text-red-600')
+            } finally {
+                setLoading(false)
+            }
+        }
+
+        async function deleteCombo(id) {
+            if (!confirm('Delete this combo?')) return
+            setLoading(true, 'Deleting combo...')
+            try {
+                const combo = combos.find(item => item.id === id)
+                await deleteDoc(doc(db, 'test_groups', id))
+                try { await deleteMediaIfUnused(combo?.image) }
+                catch (imageError) { console.error('Group deleted, but image cleanup failed:', imageError); showMessage('comboStatus', 'Group deleted, but image cleanup failed. Retry cleanup later.', 'text-amber-700') }
+                await loadCombos()
+                if (!document.getElementById('comboStatus').textContent.includes('cleanup failed')) showMessage('comboStatus', 'Combo deleted')
+            } catch (error) {
+                console.error(error)
+                showMessage('comboStatus', 'Failed to delete combo.', 'text-red-600')
+            } finally {
+                setLoading(false)
+            }
+        }
+
+        function resetTestForm() {
+            editTestId = null
+            currentTestImageUrl = ''
+            currentTestImages = []
+            document.getElementById('testName').value = ''
+            document.getElementById('testPrice').value = ''
+            document.getElementById('testDiscount').value = ''
+            document.getElementById('testDescription').value = ''
+            document.getElementById('testImageFile').value = ''
+            previewLabImage('testImagePreview')
+            testCategorySelect.value = ''
+            updateTestSubcategories()
+            document.getElementById('saveTestButton').innerHTML = '<i class="fa-solid fa-check mr-2"></i>Save Test Unit'
+        }
+
+        function resetComboForm() {
+            editComboId = null
+            currentComboImageUrl = ''
+            document.getElementById('comboName').value = ''
+            document.getElementById('comboPrice').value = ''
+            document.getElementById('comboDiscount').value = ''
+            document.getElementById('comboDescription').value = ''
+            document.getElementById('comboImageFile').value = ''
+            previewLabImage('groupImagePreview')
+            comboCategorySelect.value = ''
+            updateComboSubcategories()
+            selectedUnitIds.clear()
+            renderUnitPicker()
+            document.getElementById('saveGroupButton').innerHTML = '<i class="fa-solid fa-layer-group mr-2"></i>Save Group Test'
+        }
+
+        async function initializePage() {
+            setLoading(true, 'Loading tests admin...')
+            try {
+                await loadCategories()
+                await loadSubcategories()
+                await loadTests()
+                await loadCombos()
+                await loadFinalCombos()
+            } catch (error) {
+                console.error(error)
+                showMessage('testStatus', 'Failed to load data.', 'text-red-600')
+            } finally {
+                setLoading(false)
+            }
+        }
+
+        window.saveTest = saveTest
+        window.saveCombo = saveCombo
+        window.saveFinalCombo = saveFinalCombo
+        window.editTest = editTest
+        window.editCombo = editCombo
+        window.deleteTest = deleteTest
+        window.deleteCombo = deleteCombo
+        window.resetTestForm = resetTestForm
+        window.resetComboForm = resetComboForm
+        window.updateTestSubcategories = updateTestSubcategories
+        window.updateComboSubcategories = updateComboSubcategories
+        window.logout = function () { window.mediginisLogout() }
+
+        initializePage()
+    </script>
+  <script type="module" src="./auth-guard.js"></script>
+</body>
+</html>

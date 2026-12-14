@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cloudinary cleanup · Mediginis Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800">
+  <main class="mx-auto max-w-5xl px-4 py-8">
+    <a href="./index.html" class="text-sm font-semibold text-emerald-700">← Admin dashboard</a>
+    <header class="mt-5 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+      <p class="text-xs font-bold uppercase tracking-widest text-emerald-700">Storage tools</p>
+      <h1 class="mt-2 text-2xl font-bold">Cloudinary image cleanup</h1>
+      <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600">Scan Cloudinary against image URLs still referenced in Firebase. The scan only reports unused images. Deletion happens only after you review the list and confirm each batch.</p>
+      <div class="mt-5 flex flex-wrap gap-3">
+        <button id="scanButton" type="button" class="rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50" disabled>Scan for unused images</button>
+        <button id="deleteButton" type="button" class="hidden rounded-lg bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-800">Delete next batch</button>
+      </div>
+      <p id="status" class="mt-4 text-sm text-slate-600" aria-live="polite">Checking admin sign-in…</p>
+    </header>
+    <section class="mt-5 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div><h2 class="text-lg font-bold">Scan results</h2><p class="mt-1 text-xs text-slate-500">Only the displayed batch can be selected for deletion; scan again after each batch.</p></div>
+        <p id="count" class="text-sm font-semibold text-slate-700"></p>
+      </div>
+      <div id="results" class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+    </section>
+    <p class="mt-5 text-xs leading-5 text-slate-500">The cleanup service preserves assets it finds referenced in the scanned Firebase collections. Review each batch carefully. Images uploaded within the last 24 hours are excluded to avoid racing new records.</p>
+  </main>
+  <script type="module">
+    import { getApps, initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js'
+    import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js'
+
+    const config = {
+      apiKey: 'AIzaSyAnbCvZ0q1qVVpIzPb_0ql87eTz8CmVMho',
+      authDomain: 'mediginis-6a93c.firebaseapp.com',
+      projectId: 'mediginis-6a93c',
+      storageBucket: 'mediginis-6a93c.firebasestorage.app',
+      messagingSenderId: '995354962325',
+      appId: '1:995354962325:web:5bb50a46d16a3d2497ae9c',
+    }
+    const app = getApps()[0] || initializeApp(config)
+    const auth = getAuth(app)
+    const scanButton = document.getElementById('scanButton')
+    const deleteButton = document.getElementById('deleteButton')
+    const status = document.getElementById('status')
+    const results = document.getElementById('results')
+    const count = document.getElementById('count')
+    let currentUser = null
+    let assets = []
+    let orphanCount = 0
+
+    onAuthStateChanged(auth, user => {
+      currentUser = user?.email?.toLowerCase() === 'mediginimedical@gmail.com' ? user : null
+      scanButton.disabled = !currentUser
+      status.textContent = currentUser ? `Signed in as ${currentUser.email}. Scan when ready.` : 'Sign in with the Mediginis admin account to use this tool.'
+    })
+
+    async function callEngine(payload) {
+      if (!currentUser) throw new Error('Admin sign-in is required.')
+      const token = await currentUser.getIdToken(true)
+      const response = await fetch('/.netlify/functions/cloudinary-cleanup', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+        body: JSON.stringify(payload),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'The cleanup request failed.')
+      return data
+    }
+
+    function render() {
+      count.textContent = orphanCount ? `${orphanCount} unused image${orphanCount === 1 ? '' : 's'} found` : ''
+      deleteButton.classList.toggle('hidden', assets.length === 0)
+      results.innerHTML = assets.map(asset => `<article class="overflow-hidden rounded-xl border border-slate-200 bg-white"><img src="${escapeHtml(asset.secure_url)}" alt="Cloudinary image preview" loading="lazy" class="h-40 w-full bg-slate-100 object-contain"><div class="p-3"><p class="break-all text-xs font-semibold">${escapeHtml(asset.public_id)}</p><p class="mt-1 text-xs text-slate-500">${formatBytes(asset.bytes)} · ${escapeHtml(asset.created_at || '')}</p></div></article>`).join('')
+    }
+
+    function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]) }
+    function formatBytes(bytes) { return bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB` }
+
+    scanButton.addEventListener('click', async () => {
+      scanButton.disabled = true
+      deleteButton.disabled = true
+      status.textContent = 'Scanning Firebase references and Cloudinary assets…'
+      try {
+        const data = await callEngine({ action: 'scan' })
+        assets = data.assets
+        orphanCount = data.orphanCount
+        render()
+        status.textContent = orphanCount ? `Dry run complete. ${data.referencedImages} referenced images are protected. Review the batch before deleting.` : 'Dry run complete. No unused images found.'
+      } catch (error) { status.textContent = error.message }
+      finally { scanButton.disabled = !currentUser; deleteButton.disabled = false }
+    })
+
+    deleteButton.addEventListener('click', async () => {
+      if (!assets.length || !confirm(`Permanently delete these ${assets.length} Cloudinary images?`)) return
+      deleteButton.disabled = true
+      scanButton.disabled = true
+      status.textContent = 'Deleting the reviewed batch…'
+      try {
+        const data = await callEngine({ action: 'delete', publicIds: assets.map(asset => asset.public_id) })
+        status.textContent = `Deleted ${data.deleted.length} image${data.deleted.length === 1 ? '' : 's'}. Scanning again for the next batch…`
+        const next = await callEngine({ action: 'scan' })
+        assets = next.assets
+        orphanCount = next.orphanCount
+        render()
+        status.textContent = `${data.deleted.length} deleted. ${orphanCount} unused image${orphanCount === 1 ? '' : 's'} remain. Review the next batch before continuing.`
+      } catch (error) { status.textContent = error.message }
+      finally { scanButton.disabled = !currentUser; deleteButton.disabled = false }
+    })
+  </script>
+  <script type="module" src="./auth-guard.js"></script>
+</body>
+</html>

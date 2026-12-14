@@ -1,0 +1,272 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+
+    <title>Categories - Mediginis Admin</title>
+    <link rel="stylesheet" href="style.css">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>html:not([data-auth-ready="true"]) body{visibility:hidden}</style>
+<link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icons/mediginis-admin-192.png">
+    <link rel="apple-touch-icon" href="icons/mediginis-admin-192.png">
+</head>
+
+<body class="bg-gray-100 font-sans">
+
+    <div id="globalLoader" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60" role="status" aria-live="polite">
+        <div class="rounded-lg bg-white px-6 py-5 text-center shadow-lg">
+            <div class="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-emerald-700"></div>
+            <p id="globalLoaderText" class="mt-3 text-sm font-medium text-slate-700">Working...</p>
+        </div>
+    </div>
+
+    <!-- HEADER -->
+
+    <div class="bg-gradient-to-r from-indigo-600 to-purple-600 text-white p-4 flex justify-between items-center">
+
+        <h1 class="font-bold text-lg">
+            Manage Categories
+        </h1>
+
+        <a href="index.html" class="bg-white text-indigo-600 px-3 py-1 rounded">
+            Dashboard
+        </a>
+
+    </div>
+
+    <nav class="sticky top-0 z-30 flex overflow-x-auto whitespace-nowrap border-b border-slate-200 bg-white" aria-label="Admin navigation">
+        <a href="index.html" class="px-4 py-3 text-sm text-slate-600">Dashboard</a>
+        <a href="prescriptions.html" class="px-4 py-3 text-sm text-slate-600">P-Orders</a>
+        <a href="medicinesOrders.html" class="px-4 py-3 text-sm text-slate-600">M-Orders</a>
+        <a href="t-orders.html" class="px-4 py-3 text-sm text-slate-600">T-Orders</a>
+        <a href="medicines.html" class="px-4 py-3 text-sm text-slate-600">Medicines</a>
+        <a href="categories.html" aria-current="page" class="border-b-2 border-emerald-700 px-4 py-3 text-sm font-semibold text-emerald-800">Categories</a>
+        <a href="sub-categories.html" class="px-4 py-3 text-sm text-slate-600">Subcategories</a>
+        <a href="managestocks.html" class="px-4 py-3 text-sm text-slate-600">Stock</a>
+        <a href="tests.html" class="px-4 py-3 text-sm text-slate-600">Tests</a>
+        <a href="banners.html" class="px-4 py-3 text-sm text-slate-600">Banners</a>
+    </nav>
+
+
+    <div class="max-w-5xl mx-auto p-4">
+
+        <!-- ADD CATEGORY -->
+
+        <div class="bg-white p-4 rounded-xl shadow mb-6">
+
+            <h2 class="font-bold mb-3">
+                Add New Category
+            </h2>
+
+            <input id="catName" placeholder="Category Name" class="border p-3 w-full rounded mb-3">
+
+            <input type="file" id="catImage" class="border p-3 w-full rounded mb-3">
+
+            <button onclick="addCategory()" class="bg-indigo-600 text-white px-4 py-2 rounded">
+
+                Add Category
+
+            </button>
+
+        </div>
+
+
+        <!-- CATEGORY LIST -->
+
+        <div class="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <h2 class="font-bold text-slate-900">All Categories</h2>
+            <label class="w-full sm:max-w-sm">
+                <span class="sr-only">Search categories</span>
+                <input id="categorySearch" type="search" placeholder="Search categories..." class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm" oninput="filterCategories()">
+            </label>
+        </div>
+        <p id="categoryCount" class="mb-3 text-sm text-slate-500" aria-live="polite"></p>
+
+        <div id="catList" class="grid grid-cols-2 md:grid-cols-4 gap-4">
+
+        </div>
+
+
+    </div>
+
+
+
+    <script type="module">
+        import { deleteMediaIfUnused } from './cloudinary-client.js'
+        import { uploadAppwriteMedia } from './appwrite-media-client.js'
+
+        import { initializeApp }
+            from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"
+
+        import {
+            getFirestore,
+            collection,
+            addDoc,
+            getDocs,
+            deleteDoc,
+            doc,
+            getDoc,
+            query,
+            where,
+            limit
+        }
+            from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"
+
+
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAnbCvZ0q1qVVpIzPb_0ql87eTz8CmVMho",
+            authDomain: "mediginis-6a93c.firebaseapp.com",
+            projectId: "mediginis-6a93c",
+            storageBucket: "mediginis-6a93c.firebasestorage.app",
+            messagingSenderId: "995354962325",
+            appId: "1:995354962325:web:5bb50a46d16a3d2497ae9c",
+            measurementId: "G-B2E67R8C3P"
+        };
+
+        const app = initializeApp(firebaseConfig)
+
+        const db = getFirestore(app)
+        let allCategories = []
+
+        function escapeHtml(value) {
+            return String(value ?? "").replace(/[&<>"']/g, char => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+            })[char])
+        }
+
+        function setLoading(isLoading, message = 'Working...') {
+            const loader = document.getElementById('globalLoader')
+            const text = document.getElementById('globalLoaderText')
+            loader.classList.toggle('hidden', !isLoading)
+            text.textContent = message
+        }
+
+
+        /* APPWRITE IMAGE UPLOAD */
+
+        async function uploadImage(file) {
+            return uploadAppwriteMedia(file)
+        }
+
+
+
+        /* ADD CATEGORY */
+
+        window.addCategory = async function () {
+            const name = document.getElementById("catName").value.trim()
+            const file = document.getElementById("catImage").files[0]
+
+            if (!name || !file) {
+                alert("Enter name and image")
+                return
+            }
+
+            setLoading(true, 'Saving category...')
+            try {
+                const duplicate = await getDocs(query(collection(db, "categories"), where("name", "==", name), limit(1)))
+                if (!duplicate.empty) {
+                    alert("A category with this name already exists.")
+                    return
+                }
+                const imageUrl = await uploadImage(file)
+                await addDoc(collection(db, "categories"), {
+                    name: name,
+                    image: imageUrl
+                })
+                alert("Category added")
+                document.getElementById("catName").value = ""
+                document.getElementById("catImage").value = ""
+                await loadCategories()
+            } catch (err) {
+                console.error(err)
+                alert("Failed to add category. Please try again.")
+            } finally {
+                setLoading(false)
+            }
+        }
+
+
+
+        /* LOAD CATEGORIES */
+
+        async function loadCategories() {
+            setLoading(true, 'Loading categories...')
+            try {
+                const snap = await getDocs(collection(db, "categories"))
+                allCategories = snap.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }))
+                    .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")))
+                renderCategories()
+            } catch (err) {
+                console.error(err)
+                alert("Failed to load categories. Please refresh the page.")
+            } finally {
+                setLoading(false)
+            }
+        }
+
+        loadCategories()
+
+        function renderCategories() {
+            const term = document.getElementById("categorySearch").value.trim().toLowerCase()
+            const filtered = allCategories.filter(category => String(category.name || "").toLowerCase().includes(term))
+            document.getElementById("categoryCount").textContent = term
+                ? `${filtered.length} of ${allCategories.length} categories`
+                : `${allCategories.length} categories`
+            document.getElementById("catList").innerHTML = filtered.length
+                ? filtered.map(category => `
+                    <article class="rounded-lg border border-slate-200 bg-white p-4 text-center shadow-sm">
+                        <img src="${escapeHtml(category.image || "")}" alt="" loading="lazy" class="mx-auto mb-3 h-20 w-20 object-contain" onerror="this.style.visibility='hidden'">
+                        <h3 class="font-semibold text-slate-900">${escapeHtml(category.name || "Unnamed category")}</h3>
+                        <button type="button" onclick="deleteCategory('${escapeHtml(category.id)}')" class="mt-3 rounded-md border border-rose-200 px-3 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">Delete</button>
+                    </article>`).join("")
+                : '<p class="col-span-full rounded-lg border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">No matching categories found.</p>'
+        }
+
+        window.filterCategories = renderCategories
+
+
+
+        /* DELETE CATEGORY */
+
+        window.deleteCategory = async function (id) {
+            if (!confirm("Delete this category?")) return
+
+            setLoading(true, 'Deleting category...')
+            try {
+                const categorySnap = await getDoc(doc(db, "categories", id))
+                const category = categorySnap.data()
+                if (category?.name) {
+                    const assignedMedicines = await getDocs(query(collection(db, "medicines"), where("category", "==", category.name), limit(1)))
+                    if (!assignedMedicines.empty) {
+                        alert("This category is assigned to medicines. Reassign those products before deleting it.")
+                        return
+                    }
+                }
+                await deleteDoc(doc(db, "categories", id))
+                try {
+                    const cleanup = await deleteMediaIfUnused(category?.image)
+                    if (cleanup.stillReferenced) alert('Category deleted. The image stays because another Firebase record still uses it.')
+                } catch (imageError) { console.error('Category deleted, but image cleanup failed:', imageError); alert('Category deleted, but its image could not be removed. Retry the delete or clean up unused images.') }
+                await loadCategories()
+            } catch (err) {
+                console.error(err)
+                alert("Failed to delete category. Please try again.")
+            } finally {
+                setLoading(false)
+            }
+        }
+
+    </script>
+
+
+  <script type="module" src="./auth-guard.js"></script>
+</body>
+
+</html>

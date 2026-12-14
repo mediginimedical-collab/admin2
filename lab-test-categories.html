@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab Test Categories - Mediginis Admin</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>html:not([data-auth-ready="true"]) body{visibility:hidden}</style>
+    <link rel="manifest" href="manifest.json">
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <header class="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 text-white p-4 flex items-center justify-between shadow-lg">
+        <div><h1 class="font-bold text-xl">Lab Test Categories</h1><p class="text-xs opacity-90">Categories used only by Test Units and Group Tests</p></div>
+        <button onclick="logout()" class="bg-white text-indigo-600 px-4 py-2 rounded-xl font-semibold">Logout</button>
+    </header>
+    <nav class="bg-white border-b flex overflow-x-auto whitespace-nowrap shadow-sm">
+        <a href="index.html" class="px-4 py-3 text-gray-700">Dashboard</a>
+        <a href="tests.html" class="px-4 py-3 text-gray-700">Tests</a>
+        <a href="lab-test-categories.html" class="px-4 py-3 font-semibold text-indigo-600 border-b-2 border-indigo-600">Lab Test Categories</a>
+        <a href="categories.html" class="px-4 py-3 text-gray-700">Medicine Categories</a>
+        <a href="sub-categories.html" class="px-4 py-3 text-gray-700">Medicine Subcategories</a>
+    </nav>
+    <main class="max-w-6xl mx-auto p-4 md:p-6 grid gap-6 lg:grid-cols-2">
+        <section class="bg-white rounded-3xl shadow p-6">
+            <h2 class="text-xl font-bold mb-1">Lab Test Categories</h2>
+            <p class="text-sm text-gray-500 mb-5">Create a category, then assign its subcategories.</p>
+            <div class="flex gap-2"><input id="categoryName" class="border rounded-lg p-3 grow" placeholder="Category name"><button id="saveCategoryButton" onclick="saveCategory()" class="bg-indigo-600 text-white px-4 rounded-lg">Add</button><button id="cancelCategoryButton" onclick="resetCategoryForm()" class="hidden bg-gray-200 px-4 rounded-lg">Cancel</button></div>
+            <p id="categoryStatus" class="text-sm mt-2"></p>
+            <div id="categoryList" class="mt-5 space-y-3"></div>
+        </section>
+        <section class="bg-white rounded-3xl shadow p-6">
+            <h2 class="text-xl font-bold mb-1">Lab Test Subcategories</h2>
+            <p class="text-sm text-gray-500 mb-5">Subcategories are linked to a lab test category.</p>
+            <div class="space-y-3"><select id="subcategoryCategory" class="border rounded-lg p-3 w-full"></select><div class="flex gap-2"><input id="subcategoryName" class="border rounded-lg p-3 grow" placeholder="Subcategory name"><button id="saveSubcategoryButton" onclick="saveSubcategory()" class="bg-indigo-600 text-white px-4 rounded-lg">Add</button><button id="cancelSubcategoryButton" onclick="resetSubcategoryForm()" class="hidden bg-gray-200 px-4 rounded-lg">Cancel</button></div></div>
+            <p id="subcategoryStatus" class="text-sm mt-2"></p>
+            <div id="subcategoryList" class="mt-5 space-y-3"></div>
+        </section>
+    </main>
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js'
+        import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'
+        const app = initializeApp({
+            apiKey: 'AIzaSyAnbCvZ0q1qVVpIzPb_0ql87eTz8CmVMho',
+            authDomain: 'mediginis-6a93c.firebaseapp.com',
+            projectId: 'mediginis-6a93c',
+            storageBucket: 'mediginis-6a93c.firebasestorage.app',
+            messagingSenderId: '995354962325',
+            appId: '1:995354962325:web:5bb50a46d16a3d2497ae9c'
+        })
+        const db = getFirestore(app)
+        let categories = [], subcategories = [], editCategoryId = null, editSubcategoryId = null
+        const esc = value => String(value || '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
+        function message(id, text, error = false) { const el = document.getElementById(id); el.textContent = text; el.className = `text-sm mt-2 ${error ? 'text-red-600' : 'text-green-600'}` }
+        async function loadData() {
+            const [categorySnap, subcategorySnap] = await Promise.all([getDocs(collection(db, 'lab_test_categories')), getDocs(collection(db, 'lab_test_subcategories'))])
+            categories = categorySnap.docs.map(item => ({id:item.id, ...item.data()})).sort((a,b) => a.name.localeCompare(b.name))
+            subcategories = subcategorySnap.docs.map(item => ({id:item.id, ...item.data()})).sort((a,b) => a.name.localeCompare(b.name))
+            const select = document.getElementById('subcategoryCategory')
+            const selected = select.value
+            select.innerHTML = '<option value="">Select lab test category</option>' + categories.map(item => `<option value="${item.id}">${esc(item.name)}</option>`).join('')
+            if (categories.some(item => item.id === selected)) select.value = selected
+            document.getElementById('categoryList').innerHTML = categories.length ? categories.map(item => `<div class="border rounded-xl p-3 flex items-center justify-between gap-3"><div><strong>${esc(item.name)}</strong><p class="text-xs text-gray-500">${subcategories.filter(sub => sub.categoryId === item.id).length} subcategories</p></div><div class="flex gap-2"><button onclick="editCategory('${item.id}')" class="bg-amber-500 text-white px-3 py-1 rounded">Edit</button><button onclick="removeCategory('${item.id}')" class="bg-red-600 text-white px-3 py-1 rounded">Delete</button></div></div>`).join('') : '<p class="text-sm text-gray-500">No lab test categories yet.</p>'
+            renderSubcategories()
+        }
+        function renderSubcategories() {
+            const list = document.getElementById('subcategoryList')
+            list.innerHTML = subcategories.length ? subcategories.map(item => `<div class="border rounded-xl p-3 flex items-center justify-between gap-3"><div><strong>${esc(item.name)}</strong><p class="text-xs text-gray-500">${esc(categories.find(cat => cat.id === item.categoryId)?.name || 'Category missing')}</p></div><div class="flex gap-2"><button onclick="editSubcategory('${item.id}')" class="bg-amber-500 text-white px-3 py-1 rounded">Edit</button><button onclick="removeSubcategory('${item.id}')" class="bg-red-600 text-white px-3 py-1 rounded">Delete</button></div></div>`).join('') : '<p class="text-sm text-gray-500">No lab test subcategories yet.</p>'
+        }
+        window.saveCategory = async function() {
+            const name = document.getElementById('categoryName').value.trim()
+            if (!name) return message('categoryStatus', 'Enter a category name.', true)
+            try { const payload = {name, updatedAt: Date.now()}; if (editCategoryId) await updateDoc(doc(db,'lab_test_categories',editCategoryId), payload); else await addDoc(collection(db,'lab_test_categories'), {...payload, createdAt:Date.now()}); resetCategoryForm(); await loadData(); message('categoryStatus','Category saved.') }
+            catch(error) { console.error(error); message('categoryStatus','Could not save category. Check Firebase access.',true) }
+        }
+        window.editCategory = id => { const item = categories.find(cat => cat.id === id); if (!item) return; editCategoryId=id; document.getElementById('categoryName').value=item.name; document.getElementById('saveCategoryButton').textContent='Save'; document.getElementById('cancelCategoryButton').classList.remove('hidden') }
+        window.removeCategory = async id => { if (subcategories.some(item => item.categoryId === id)) return message('categoryStatus','Delete this category’s subcategories first.',true); if (!confirm('Delete this lab test category?')) return; try { await deleteDoc(doc(db,'lab_test_categories',id)); await loadData(); message('categoryStatus','Category deleted.') } catch(error) { console.error(error); message('categoryStatus','Could not delete category.',true) } }
+        window.resetCategoryForm = () => { editCategoryId=null; document.getElementById('categoryName').value=''; document.getElementById('saveCategoryButton').textContent='Add'; document.getElementById('cancelCategoryButton').classList.add('hidden') }
+        window.saveSubcategory = async function() {
+            const name=document.getElementById('subcategoryName').value.trim(), categoryId=document.getElementById('subcategoryCategory').value
+            if (!categoryId || !name) return message('subcategoryStatus','Choose a category and enter a subcategory name.',true)
+            try { const payload={name,categoryId,updatedAt:Date.now()}; if(editSubcategoryId) await updateDoc(doc(db,'lab_test_subcategories',editSubcategoryId),payload); else await addDoc(collection(db,'lab_test_subcategories'),{...payload,createdAt:Date.now()}); resetSubcategoryForm(); await loadData(); message('subcategoryStatus','Subcategory saved.') }
+            catch(error) { console.error(error); message('subcategoryStatus','Could not save subcategory. Check Firebase access.',true) }
+        }
+        window.editSubcategory = id => { const item=subcategories.find(sub=>sub.id===id); if(!item)return; editSubcategoryId=id; document.getElementById('subcategoryName').value=item.name; document.getElementById('subcategoryCategory').value=item.categoryId; document.getElementById('saveSubcategoryButton').textContent='Save'; document.getElementById('cancelSubcategoryButton').classList.remove('hidden') }
+        window.removeSubcategory = async id => { if(!confirm('Delete this lab test subcategory?'))return; try{await deleteDoc(doc(db,'lab_test_subcategories',id));await loadData();message('subcategoryStatus','Subcategory deleted.')}catch(error){console.error(error);message('subcategoryStatus','Could not delete subcategory.',true)} }
+        window.resetSubcategoryForm = () => { editSubcategoryId=null; document.getElementById('subcategoryName').value=''; document.getElementById('saveSubcategoryButton').textContent='Add'; document.getElementById('cancelSubcategoryButton').classList.add('hidden') }
+        window.logout = () => window.mediginisLogout()
+        loadData().catch(error => { console.error(error); message('categoryStatus','Could not load lab test categories. Check Firebase access.',true) })
+    </script>
+    <script type="module" src="./auth-guard.js"></script>
+</body>
+</html>

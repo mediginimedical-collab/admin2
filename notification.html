@@ -1,0 +1,107 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notifications - Mediginis Admin</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+  <style>html:not([data-auth-ready="true"]) body{visibility:hidden}</style>
+<link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icons/mediginis-admin-192.png">
+    <link rel="apple-touch-icon" href="icons/mediginis-admin-192.png">
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <header class="sticky top-0 z-40 bg-emerald-950 text-white shadow-sm">
+        <div class="mx-auto flex max-w-screen-2xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+            <div><p class="text-xs font-semibold uppercase text-emerald-200">Mediginis / Communications</p><h1 class="text-lg font-bold">Notifications</h1></div>
+            <a href="index.html" class="rounded-md bg-white/10 px-3 py-2 text-sm font-semibold hover:bg-white/20">Dashboard</a>
+        </div>
+        <nav class="overflow-x-auto border-t border-white/10" aria-label="Admin navigation">
+            <div class="mx-auto flex max-w-screen-2xl whitespace-nowrap px-2 sm:px-4">
+                <a class="px-3 py-3 text-sm text-emerald-100 hover:bg-white/10" href="index.html">Dashboard</a>
+                <a class="px-3 py-3 text-sm text-emerald-100 hover:bg-white/10" href="prescriptions.html">Prescription orders</a>
+                <a class="px-3 py-3 text-sm text-emerald-100 hover:bg-white/10" href="medicinesOrders.html">Medicine orders</a>
+                <a class="px-3 py-3 text-sm text-emerald-100 hover:bg-white/10" href="t-orders.html">Test orders</a>
+                <a class="px-3 py-3 text-sm text-emerald-100 hover:bg-white/10" href="medicines.html">Medicines</a>
+                <a class="px-3 py-3 text-sm text-emerald-100 hover:bg-white/10" href="categories.html">Categories</a>
+                <a class="px-3 py-3 text-sm text-emerald-100 hover:bg-white/10" href="tests.html">Tests</a>
+                <a class="border-b-2 border-white px-3 py-3 text-sm font-semibold text-white" href="notification.html" aria-current="page">Notifications</a>
+            </div>
+        </nav>
+    </header>
+    <main class="mx-auto max-w-screen-2xl space-y-5 px-4 py-6 sm:px-6">
+        <section class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+            <div><h2 class="text-2xl font-bold text-slate-900">Notification records</h2><p class="mt-1 text-sm text-slate-500">Review stored notification payloads and delivery metadata.</p></div>
+            <p id="loadStatus" class="text-sm text-slate-500" aria-live="polite">Loading notifications...</p>
+        </section>
+        <section class="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+            <div class="border-b border-slate-200 p-4 sm:p-5">
+                <label class="block"><span class="mb-1 block text-xs font-semibold uppercase text-slate-500">Search notifications</span><input id="notificationSearch" type="search" placeholder="Title, message, recipient, or ID" class="w-full rounded-md border border-slate-300 px-3 py-2.5 text-sm md:max-w-xl"></label>
+            </div>
+            <div id="notificationList" class="divide-y divide-slate-100"></div>
+            <footer class="flex flex-col gap-3 border-t border-slate-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"><p id="pageStatus" class="text-sm text-slate-500" aria-live="polite"></p><div class="flex items-center gap-2"><button id="previousPage" type="button" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold disabled:opacity-40">Previous</button><span id="pageNumber" class="min-w-16 text-center text-sm text-slate-700">Page 1</span><button id="nextPage" type="button" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold disabled:opacity-40">Next</button></div></footer>
+        </section>
+    </main>
+    <div id="notificationDialog" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+        <section class="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-white p-5 shadow-xl sm:p-6"><div class="flex items-start justify-between gap-4"><div><p class="text-xs font-semibold uppercase text-emerald-700">Stored payload</p><h2 id="dialogTitle" class="mt-1 text-xl font-bold text-slate-900"></h2></div><button type="button" onclick="closeNotificationDetails()" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold">Close</button></div><pre id="notificationDetails" class="mt-5 whitespace-pre-wrap break-words rounded-md bg-slate-50 p-4 text-xs text-slate-700"></pre></section>
+    </div>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"
+        import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"
+
+        const firebaseConfig = { apiKey: "AIzaSyAnbCvZ0q1qVVpIzPb_0ql87eTz8CmVMho", authDomain: "mediginis-6a93c.firebaseapp.com", projectId: "mediginis-6a93c", storageBucket: "mediginis-6a93c.firebasestorage.app", messagingSenderId: "995354962325", appId: "1:995354962325:web:5bb50a46d16a3d2497ae9c" }
+        const db = getFirestore(initializeApp(firebaseConfig))
+        const PAGE_SIZE = 30
+        let notifications = []
+        let page = 0
+
+        function escapeHtml(value) {
+            return String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char])
+        }
+
+        function renderNotifications() {
+            const term = document.getElementById("notificationSearch").value.trim().toLowerCase()
+            const filtered = notifications.filter(item => JSON.stringify(item).toLowerCase().includes(term))
+            const start = page * PAGE_SIZE
+            const shown = filtered.slice(start, start + PAGE_SIZE)
+            document.getElementById("notificationList").innerHTML = shown.length ? shown.map(item => `<article class="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between"><div class="min-w-0 flex-1"><p class="font-semibold text-slate-900">${escapeHtml(item.title || item.subject || "Notification")}</p><p class="mt-1 whitespace-pre-wrap text-sm text-slate-600">${escapeHtml(item.message || item.body || item.text || "No message text")}</p><p class="mt-2 break-all text-xs text-slate-400">${escapeHtml(item.recipient || item.email || item.userId || item.id)}</p></div><button type="button" onclick="showNotificationDetails('${escapeHtml(item.id)}')" class="shrink-0 rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700">Details</button></article>`).join("") : '<p class="p-8 text-center text-sm text-slate-500">No notifications match this search.</p>'
+            document.getElementById("pageStatus").textContent = filtered.length ? `Showing ${start + 1}-${Math.min(start + PAGE_SIZE, filtered.length)} of ${filtered.length} notifications` : "0 notifications"
+            document.getElementById("pageNumber").textContent = `Page ${page + 1}`
+            document.getElementById("previousPage").disabled = page === 0
+            document.getElementById("nextPage").disabled = start + PAGE_SIZE >= filtered.length
+        }
+
+        async function loadNotifications() {
+            try {
+                const snapshot = await getDocs(collection(db, "notifications"))
+                notifications = snapshot.docs.map(item => ({ ...item.data(), id: item.id }))
+                document.getElementById("loadStatus").textContent = `${notifications.length} notification records`
+                renderNotifications()
+            } catch (error) {
+                console.error(error)
+                document.getElementById("loadStatus").textContent = "Could not load notifications. Check the connection and refresh."
+                document.getElementById("notificationList").innerHTML = '<p class="p-8 text-center text-rose-700">Notification records could not be loaded.</p>'
+            }
+        }
+
+        window.showNotificationDetails = function (id) {
+            const notification = notifications.find(item => item.id === id)
+            if (!notification) return
+            document.getElementById("dialogTitle").textContent = `Notification ${id}`
+            document.getElementById("notificationDetails").textContent = JSON.stringify(notification, null, 2)
+            document.getElementById("notificationDialog").classList.remove("hidden")
+            document.getElementById("notificationDialog").classList.add("flex")
+        }
+        window.closeNotificationDetails = function () {
+            document.getElementById("notificationDialog").classList.add("hidden")
+            document.getElementById("notificationDialog").classList.remove("flex")
+        }
+        document.getElementById("notificationSearch").addEventListener("input", () => { page = 0; renderNotifications() })
+        document.getElementById("previousPage").addEventListener("click", () => { if (page > 0) { page--; renderNotifications() } })
+        document.getElementById("nextPage").addEventListener("click", () => { page++; renderNotifications() })
+        loadNotifications()
+    </script>
+  <script type="module" src="./auth-guard.js"></script>
+</body>
+</html>

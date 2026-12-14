@@ -1,0 +1,382 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+
+    <title>Prescription Order</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>html:not([data-auth-ready="true"]) body{visibility:hidden}</style>
+<link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icons/mediginis-admin-192.png">
+    <link rel="apple-touch-icon" href="icons/mediginis-admin-192.png">
+</head>
+
+
+<body class="bg-gray-100 font-sans">
+
+    <!-- Global Loader Overlay -->
+    <div id="globalLoader" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-8 text-center">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
+            <p id="globalLoaderText" class="text-gray-700 font-semibold">Loading...</p>
+        </div>
+    </div>
+
+    <!-- HEADER -->
+
+    <div class="bg-gradient-to-r from-indigo-600 to-purple-600 text-white p-4 flex justify-between items-center">
+
+        <h1 class="font-bold text-lg">
+            Prescription Order
+        </h1>
+
+        <a href="prescriptions.html" class="bg-white text-indigo-600 px-3 py-1 rounded">
+            Back
+        </a>
+
+    </div>
+
+    <nav class="sticky top-0 z-30 flex overflow-x-auto whitespace-nowrap border-b border-slate-200 bg-white" aria-label="Admin navigation">
+        <a href="index.html" class="px-4 py-3 text-sm text-slate-600">Dashboard</a>
+        <a href="prescriptions.html" class="px-4 py-3 text-sm text-slate-600">P-Orders</a>
+        <a href="medicinesOrders.html" class="px-4 py-3 text-sm text-slate-600">M-Orders</a>
+        <a href="t-orders.html" class="px-4 py-3 text-sm text-slate-600">T-Orders</a>
+        <a href="medicines.html" class="px-4 py-3 text-sm text-slate-600">Medicines</a>
+        <a href="categories.html" class="px-4 py-3 text-sm text-slate-600">Categories</a>
+        <a href="sub-categories.html" class="px-4 py-3 text-sm text-slate-600">Subcategories</a>
+        <a href="managestocks.html" class="px-4 py-3 text-sm text-slate-600">Stock</a>
+        <a href="tests.html" class="px-4 py-3 text-sm text-slate-600">Tests</a>
+        <a href="banners.html" class="px-4 py-3 text-sm text-slate-600">Banners</a>
+    </nav>
+
+
+
+    <div class="max-w-4xl mx-auto p-4">
+
+
+        <!-- CUSTOMER INFO -->
+
+        <div class="bg-white p-4 rounded-xl shadow mb-4">
+
+            <h2 class="font-bold mb-2">
+                Customer Info
+            </h2>
+
+            <p id="orderEmail"></p>
+            <p id="orderPhone"></p>
+            <p id="orderAddress"></p>
+
+        </div>
+
+
+
+        <!-- PRESCRIPTION IMAGES -->
+
+        <div class="bg-white p-4 rounded-xl shadow mb-4">
+
+            <h2 class="font-bold mb-3">
+                Prescription Images
+            </h2>
+
+            <div id="orderImages" class="flex gap-3 flex-wrap"></div>
+
+        </div>
+
+
+
+        <!-- MEDICINE BUILDER -->
+
+        <div class="bg-white p-4 rounded-xl shadow">
+
+            <h2 class="font-bold mb-3">
+                Suggested Medicines
+            </h2>
+
+            <div id="medicineList" class="space-y-2 mb-4"></div>
+
+
+            <h2 class="font-bold mb-2">
+                Add Medicine
+            </h2>
+
+            <div class="grid gap-2 sm:grid-cols-3">
+
+                <input id="medicineName" placeholder="Medicine" aria-label="Medicine name" class="border p-2 rounded">
+
+                <input id="medicineQty" type="number" min="1" placeholder="Qty" aria-label="Quantity" class="border p-2 rounded">
+
+                <input id="medicinePrice" type="number" min="0" step="0.01" placeholder="Price" aria-label="Price" class="border p-2 rounded">
+
+            </div>
+
+            <button onclick="addMedicineItem()" class="bg-green-600 text-white px-4 py-2 rounded mt-3">
+
+                Add Medicine
+
+            </button>
+
+
+            <p class="mt-4 text-lg font-bold">
+
+                Total â‚¹ <span id="totalPrice">0</span>
+
+            </p>
+
+
+            <button onclick="confirmOrder()" class="bg-indigo-600 text-white px-4 py-2 rounded mt-3">
+
+                Confirm Order
+
+            </button>
+
+        </div>
+
+
+    </div>
+
+
+
+    <!-- IMAGE ZOOM -->
+
+    <div id="imageModal" class="fixed inset-0 bg-black bg-opacity-90 hidden flex items-center justify-center">
+
+        <img id="zoomImage" class="max-w-full max-h-full rounded">
+
+    </div>
+
+
+
+    <script type="module">
+
+        import { initializeApp }
+            from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"
+
+        import {
+            getFirestore,
+            doc,
+            getDoc,
+            updateDoc,
+            collection,
+            query,
+            where,
+            getDocs
+        }
+            from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"
+
+
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAnbCvZ0q1qVVpIzPb_0ql87eTz8CmVMho",
+            authDomain: "mediginis-6a93c.firebaseapp.com",
+            projectId: "mediginis-6a93c",
+            storageBucket: "mediginis-6a93c.firebasestorage.app",
+            messagingSenderId: "995354962325",
+            appId: "1:995354962325:web:5bb50a46d16a3d2497ae9c",
+            measurementId: "G-B2E67R8C3P"
+        };
+
+
+        const app = initializeApp(firebaseConfig)
+
+        const db = getFirestore(app)
+
+
+
+        /* GLOBAL LOADER HELPER */
+        function setLoading(isLoading, message = 'Working...') {
+            const loader = document.getElementById('globalLoader')
+            const text = document.getElementById('globalLoaderText')
+            loader.classList.toggle('hidden', !isLoading)
+            text.textContent = message
+        }
+
+
+        const urlParams = new URLSearchParams(window.location.search)
+
+        const orderId = urlParams.get("id")
+
+
+        let orderMedicines = []
+
+        function escapeHtml(value) {
+            return String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char])
+        }
+
+
+
+        /* LOAD ORDER */
+
+        async function loadOrder() {
+            setLoading(true, 'Loading order...')
+            try {
+                const snap = await getDoc(doc(db, "prescriptions", orderId))
+                if (!snap.exists()) throw new Error("Prescription order not found")
+
+                const rx = snap.data()
+
+                orderEmail.innerText = "Email: " + rx.email
+                orderAddress.innerText = "Address: " + rx.address
+
+
+                /* GET PHONE */
+
+                const q = query(collection(db, "users"), where("uid", "==", rx.uid))
+
+                const userSnap = await getDocs(q)
+
+                if (!userSnap.empty) {
+
+                    userSnap.forEach(d => {
+
+                        orderPhone.innerText = "Phone: " + d.data().phone
+
+                    })
+
+                }
+
+
+                /* LOAD IMAGES */
+
+                const images = Array.isArray(rx.images) ? rx.images : rx.image ? [rx.image] : []
+                orderImages.innerHTML = images.map(image => `<img src="${escapeHtml(image)}" data-zoom="${escapeHtml(image)}" alt="Prescription image" loading="lazy" class="h-28 w-28 rounded-md border border-slate-200 object-cover">`).join("")
+                orderImages.querySelectorAll("[data-zoom]").forEach(image => image.addEventListener("click", () => window.zoomImage(image.dataset.zoom)))
+
+
+                /* LOAD EXISTING MEDICINES */
+
+                if (rx.medicines) {
+
+                    orderMedicines = rx.medicines
+
+                    renderMedicines()
+
+                }
+            } catch (err) {
+                console.error(err)
+                alert("Failed to load order")
+            } finally {
+                setLoading(false)
+            }
+        }
+
+        loadOrder()
+
+
+
+        /* IMAGE ZOOM */
+
+        window.zoomImage = function (src) {
+
+            const modal = document.getElementById("imageModal")
+            const img = document.getElementById("zoomImage")
+
+            img.src = src
+            modal.classList.remove("hidden")
+
+        }
+
+        document.getElementById("imageModal").onclick = function () {
+
+            this.classList.add("hidden")
+
+        }
+
+
+
+        /* ADD MEDICINE */
+
+        window.addMedicineItem = function () {
+
+            const name = medicineName.value.trim()
+
+            const qty = Number(medicineQty.value)
+
+            const price = Number(medicinePrice.value)
+
+            if (!name || !Number.isFinite(qty) || qty <= 0 || !Number.isFinite(price) || price < 0) {
+                alert("Enter a medicine name, a quantity greater than zero, and a valid price.")
+                return
+            }
+
+            const total = qty * price
+
+            orderMedicines.push({ name, qty, price, total })
+
+            renderMedicines()
+
+            medicineName.value = ""
+            medicineQty.value = ""
+            medicinePrice.value = ""
+
+        }
+
+
+
+        /* RENDER MEDICINES */
+
+        function renderMedicines() {
+
+            medicineList.innerHTML = ""
+
+            let total = 0
+
+            orderMedicines.forEach(m => {
+
+                total += Number(m.total ?? Number(m.qty) * Number(m.price))
+
+                medicineList.innerHTML += `
+
+<div class="flex justify-between bg-gray-100 p-2 rounded">
+
+<span>${escapeHtml(m.name)} Ã— ${escapeHtml(m.qty)}</span>
+
+<span>â‚¹${escapeHtml(m.total ?? Number(m.qty) * Number(m.price))}</span>
+
+</div>
+
+`
+
+            })
+
+            totalPrice.innerText = total
+
+        }
+
+
+
+        /* CONFIRM ORDER */
+
+        window.confirmOrder = async function () {
+            setLoading(true, 'Updating order...')
+            try {
+                await updateDoc(doc(db, "prescriptions", orderId), {
+
+                    status: "approved",
+                    medicines: orderMedicines,
+                    totalPrice: totalPrice.innerText
+
+                })
+
+                alert("Order updated")
+                setLoading(false)
+            } catch (err) {
+                console.error(err)
+                alert("Failed to update order")
+                setLoading(false)
+            }
+        }
+
+    </script>
+
+
+  <script type="module" src="./auth-guard.js"></script>
+</body>
+
+</html>

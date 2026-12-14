@@ -1,0 +1,71 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isMediginisAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'mediginimedical@gmail.com';
+    }
+
+    match /tests/{testId} {
+      allow read, write: if isMediginisAdmin();
+    }
+
+    match /test_groups/{groupId} {
+      allow read, write: if isMediginisAdmin();
+    }
+
+    match /test_combos/{comboId} {
+      allow read, write: if isMediginisAdmin();
+    }
+
+    match /lab_test_categories/{categoryId} {
+      allow read, write: if isMediginisAdmin();
+    }
+
+    match /lab_test_subcategories/{subcategoryId} {
+      allow read, write: if isMediginisAdmin();
+    }
+
+    match /admins/{adminId} {
+      // Login and page guards can only look up the signed-in account's own admin record.
+      allow get, list: if request.auth != null
+        && resource.data.email == request.auth.token.email;
+      allow create, update, delete: if false;
+    }
+
+    match /qr_sessions/{qrSessionId} {
+      // Random, unguessable IDs act as the session capability. No collection listing is allowed.
+      allow get: if true;
+      allow list: if false;
+
+      allow create: if request.resource.data.keys().hasOnly(['status', 'createdAt', 'expiresAt'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.expiresAt is int
+        && request.resource.data.expiresAt > request.time.toMillis()
+        && request.resource.data.expiresAt <= request.time.toMillis() + 125000;
+
+      // Authenticated Android accounts can approve a pending code. The callable
+      // also checks admin membership before writing an approval.
+      allow update: if request.auth != null
+        && resource.data.status == 'pending'
+        && resource.data.expiresAt > request.time.toMillis()
+        && request.resource.data.status == 'unlocked'
+        && request.resource.data.unlocked == true
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.adminEmail == request.auth.token.email
+        && request.resource.data.adminName is string
+        && request.resource.data.approvedAt == request.time
+        && request.resource.data.expiresAt == resource.data.expiresAt
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.unlockedAt == request.time
+        && request.resource.data.keys().hasOnly(['status', 'createdAt', 'expiresAt', 'unlocked', 'uid', 'adminEmail', 'adminName', 'approvedAt', 'unlockedAt']);
+
+      // Only the approving signed-in user may clear the session after web sign-in.
+      allow delete: if (resource.data.unlocked == true || resource.data.status == 'authenticated' || resource.data.status == 'unlocked')
+        && request.auth != null
+        && (request.auth.uid == resource.data.uid
+          || request.auth.token.email == resource.data.adminEmail);
+    }
+  }
+}

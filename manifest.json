@@ -1,0 +1,30 @@
+{
+  "name": "Mediginis",
+  "short_name": "Mediginis",
+  "description": "Mediginis Admin Dashboard",
+  "start_url": "index.html",
+  "display": "standalone",
+  "display_override": ["standalone"],
+  "background_color": "#d90008",
+  "theme_color": "#d90008",
+  "icons": [
+    {
+      "src": "icons/mediginis-admin-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/mediginis-admin-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/mediginis-admin-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

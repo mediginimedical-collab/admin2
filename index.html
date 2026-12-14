@@ -1,0 +1,636 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <title>Mediginis Admin Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://kit.fontawesome.com/70e68b7527.js" crossorigin="anonymous"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .card-hover {
+            transition: all 0.25s ease;
+        }
+
+        .card-hover:hover {
+            transform: translateY(-4px);
+        }
+
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+
+        .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(12px);
+        }
+
+        #globalLoader {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 80;
+        }
+
+        #globalLoader.hidden { display: none; }
+
+        #globalLoader .loader {
+            width: 3rem;
+            height: 3rem;
+            border: 6px solid rgba(255,255,255,0.25);
+            border-top-color: #ffffff;
+            border-radius: 9999px;
+            animation: spin 1s linear infinite;
+        }
+
+        #globalLoader p {
+            color: white;
+            margin-top: 1rem;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#10b981">
+  <style>html:not([data-auth-ready="true"]) body{visibility:hidden}</style>
+<link rel="icon" type="image/png" href="icons/mediginis-admin-192.png">
+    <link rel="apple-touch-icon" href="icons/mediginis-admin-192.png">
+</head>
+
+<body class="bg-gray-100 min-h-screen">
+    <div id="globalLoader" class="hidden">
+        <div class="text-center">
+            <div class="loader"></div>
+            <p id="globalLoaderText">Loading dashboardâ€¦</p>
+        </div>
+    </div>
+
+    <!-- HEADER -->
+    <div
+        class="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 text-white px-4 py-4 flex justify-between items-center shadow-lg sticky top-0 z-50">
+
+        <div>
+            <h1 class="font-bold text-xl tracking-wide">Mediginis Admin</h1>
+            <p class="text-xs opacity-90" id="todayDate">Loading date...</p>
+        </div>
+
+        <button onclick="logout()"
+            class="bg-white text-indigo-600 px-4 py-2 rounded-xl font-semibold shadow hover:scale-105 transition">
+            <i class="fa-solid fa-right-from-bracket mr-2"></i>Logout
+        </button>
+    </div>
+
+    <!-- NAVIGATION -->
+    <div class="bg-white border-b flex overflow-x-auto whitespace-nowrap scrollbar-hide shadow-sm">
+        <a href="index.html" class="px-4 py-3 font-semibold text-indigo-600 border-b-2 border-indigo-600">
+            Dashboard
+        </a>
+        <a href="prescriptions.html" class="px-4 py-3 text-gray-700">
+            P-Orders
+        </a>
+        <a href="medicinesOrders.html" class="px-4 py-3 text-gray-700">
+            M-Orders
+        </a>
+        <a href="t-orders.html" class="px-4 py-3 text-gray-700">
+            T-Orders
+        </a>
+        <a href="tests.html" class="px-4 py-3 text-gray-700">
+            Tests
+        </a>
+        <a href="lab-test-categories.html" class="px-4 py-3 text-gray-700">
+            Lab Test Categories
+        </a>
+        <a href="medicines.html" class="px-4 py-3 text-gray-700">
+            Medicines
+        </a>
+        <a href="categories.html" class="px-4 py-3 text-gray-700">
+            Categories
+        </a>
+        <a href="sub-categories.html" class="px-4 py-3 text-gray-700">
+            SubCategories
+        </a>
+        <a href="managestocks.html" class="px-4 py-3 text-gray-700">
+            Manage Stocks
+        </a>
+        <a href="banners.html" class="px-4 py-3 text-gray-700">
+            Banners
+        </a>
+        <a href="notification.html" class="px-4 py-3 text-gray-700">
+            Notifications
+        </a>
+    </div>
+
+    <div class="max-w-7xl mx-auto p-4 md:p-6">
+
+        <!-- HERO -->
+        <div
+            class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 text-white p-6 md:p-8 shadow-xl mb-8">
+            <div class="relative z-10">
+                <h2 class="text-2xl md:text-3xl font-bold mb-2">
+                    Welcome Back, Admin
+                </h2>
+                <p class="text-sm md:text-base opacity-90 max-w-2xl">
+                    Hereâ€™s a complete overview of your Mediginis store â€” medicines, orders, stock, users and more.
+                </p>
+
+                <div class="mt-5 flex flex-wrap gap-3">
+                    <a href="medicines.html"
+                        class="bg-white text-indigo-600 px-4 py-2 rounded-xl font-semibold shadow hover:scale-105 transition">
+                        <i class="fa-solid fa-capsules mr-2"></i>Manage Medicines
+                    </a>
+                    <a href="prescriptions.html"
+                        class="bg-black/20 px-4 py-2 rounded-xl font-semibold hover:bg-black/30 transition">
+                        <i class="fa-solid fa-file-prescription mr-2"></i>View Orders
+                    </a>
+                    <a href="cloudinary-cleanup.html"
+                        class="bg-black/20 px-4 py-2 rounded-xl font-semibold hover:bg-black/30 transition">
+                        <i class="fa-solid fa-broom mr-2"></i>Clean unused images
+                    </a>
+                </div>
+            </div>
+
+            <div class="absolute -right-10 -top-10 w-40 h-40 bg-white/10 rounded-full"></div>
+            <div class="absolute right-20 bottom-[-30px] w-32 h-32 bg-white/10 rounded-full"></div>
+        </div>
+
+        <!-- MAIN STATS -->
+        <h2 class="text-xl font-bold mb-4 text-gray-800">Dashboard Overview</h2>
+
+        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
+
+            <div onclick="goPage('medicines.html')"
+                class="card-hover cursor-pointer border border-slate-200 border-t-2 border-t-sky-600 bg-white p-4 text-center text-slate-800 shadow-sm">
+                <i class="fa-solid fa-capsules mb-2 text-2xl text-sky-700"></i>
+                <p class="text-sm text-slate-500">Total Medicines</p>
+                <p id="medCount" class="text-3xl font-bold text-slate-900">0</p>
+            </div>
+
+            <div onclick="goPage('categories.html')"
+                class="card-hover cursor-pointer border border-slate-200 border-t-2 border-t-violet-600 bg-white p-4 text-center text-slate-800 shadow-sm">
+                <i class="fa-solid fa-layer-group mb-2 text-2xl text-violet-700"></i>
+                <p class="text-sm text-slate-500">Categories</p>
+                <p id="catCount" class="text-3xl font-bold text-slate-900">0</p>
+            </div>
+
+            <div onclick="goPage('sub-categories.html')"
+                class="card-hover cursor-pointer border border-slate-200 border-t-2 border-t-rose-600 bg-white p-4 text-center text-slate-800 shadow-sm">
+                <i class="fa-solid fa-sitemap mb-2 text-2xl text-rose-700"></i>
+                <p class="text-sm text-slate-500">Sub Categories</p>
+                <p id="subCatCount" class="text-3xl font-bold text-slate-900">0</p>
+            </div>
+
+            <div onclick="goPage('prescriptions.html')"
+                class="card-hover cursor-pointer border border-slate-200 border-t-2 border-t-emerald-600 bg-white p-4 text-center text-slate-800 shadow-sm">
+                <i class="fa-solid fa-file-medical mb-2 text-2xl text-emerald-700"></i>
+                <p class="text-sm text-slate-500">P-Orders</p>
+                <p id="rxCount" class="text-3xl font-bold text-slate-900">0</p>
+            </div>
+
+            <div onclick="goPage('medicinesOrders.html')"
+                class="card-hover cursor-pointer border border-slate-200 border-t-2 border-t-orange-600 bg-white p-4 text-center text-slate-800 shadow-sm">
+                <i class="fa-solid fa-cart-shopping mb-2 text-2xl text-orange-700"></i>
+                <p class="text-sm text-slate-500">M-Orders</p>
+                <p id="medOrderCount" class="text-3xl font-bold text-slate-900">0</p>
+            </div>
+
+            <div onclick="goPage('users.html')"
+                class="card-hover cursor-pointer border border-slate-200 border-t-2 border-t-slate-600 bg-white p-4 text-center text-slate-800 shadow-sm">
+                <i class="fa-solid fa-users mb-2 text-2xl text-slate-700"></i>
+                <p class="text-sm text-slate-500">Users</p>
+                <p id="userCount" class="text-3xl font-bold text-slate-900">0</p>
+            </div>
+        </div>
+
+        <!-- ORDER STATUS -->
+        <h2 class="text-xl font-bold mt-10 mb-4 text-gray-800">Order Status Summary</h2>
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+
+            <div class="border border-slate-200 border-t-2 border-t-amber-500 bg-white p-4 text-center text-slate-800 shadow-sm card-hover">
+                <i class="fa-solid fa-clock mb-2 text-2xl text-amber-600"></i>
+                <p class="text-sm text-slate-500">Pending</p>
+                <p id="pendingCount" class="text-3xl font-bold text-slate-900">0</p>
+            </div>
+
+            <div class="border border-slate-200 border-t-2 border-t-sky-600 bg-white p-4 text-center text-slate-800 shadow-sm card-hover">
+                <i class="fa-solid fa-circle-check mb-2 text-2xl text-sky-700"></i>
+                <p class="text-sm text-slate-500">Confirmed</p>
+                <p id="confirmedCount" class="text-3xl font-bold text-slate-900">0</p>
+            </div>
+
+            <div class="border border-slate-200 border-t-2 border-t-emerald-600 bg-white p-4 text-center text-slate-800 shadow-sm card-hover">
+                <i class="fa-solid fa-truck mb-2 text-2xl text-emerald-700"></i>
+                <p class="text-sm text-slate-500">Delivered</p>
+                <p id="deliveredCount" class="text-3xl font-bold text-slate-900">0</p>
+            </div>
+
+            <div class="border border-slate-200 border-t-2 border-t-rose-600 bg-white p-4 text-center text-slate-800 shadow-sm card-hover">
+                <i class="fa-solid fa-ban mb-2 text-2xl text-rose-700"></i>
+                <p class="text-sm text-slate-500">Cancelled</p>
+                <p id="cancelledCount" class="text-3xl font-bold text-slate-900">0</p>
+            </div>
+        </div>
+
+        <!-- STOCK SECTION -->
+        <h2 class="text-xl font-bold mt-10 mb-4 text-gray-800">Stock Alerts</h2>
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-2xl shadow card-hover border-l-4 border-red-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Out of Stock</p>
+                        <p id="outStockCount" class="text-3xl font-bold text-gray-800">0</p>
+                    </div>
+                    <i class="fa-solid fa-box-open text-3xl text-red-500"></i>
+                </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl shadow card-hover border-l-4 border-yellow-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Low Stock (â‰¤ 5)</p>
+                        <p id="lowStockCount" class="text-3xl font-bold text-gray-800">0</p>
+                    </div>
+                    <i class="fa-solid fa-triangle-exclamation text-3xl text-yellow-500"></i>
+                </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl shadow card-hover border-l-4 border-pink-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Banners</p>
+                        <p id="bannerCount" class="text-3xl font-bold text-gray-800">0</p>
+                    </div>
+                    <i class="fa-solid fa-images text-3xl text-pink-500"></i>
+                </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl shadow card-hover border-l-4 border-indigo-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Notifications</p>
+                        <p id="notificationCount" class="text-3xl font-bold text-gray-800">0</p>
+                    </div>
+                    <i class="fa-solid fa-bell text-3xl text-indigo-500"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- RECENT ORDERS -->
+        <div class="grid md:grid-cols-2 gap-6 mt-10">
+
+            <div class="bg-white rounded-3xl shadow p-5">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-lg font-bold text-gray-800">Recent Prescription Orders</h2>
+                    <a href="prescriptions.html" class="text-indigo-600 text-sm font-semibold">View All</a>
+                </div>
+
+                <div id="recentPrescriptionOrders" class="space-y-3">
+                    <div class="text-gray-400 text-sm">Loading...</div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-3xl shadow p-5">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-lg font-bold text-gray-800">Recent Medicine Orders</h2>
+                    <a href="medicinesOrders.html" class="text-indigo-600 text-sm font-semibold">View All</a>
+                </div>
+
+                <div id="recentMedicineOrders" class="space-y-3">
+                    <div class="text-gray-400 text-sm">Loading...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- LOW STOCK LIST -->
+        <div class="bg-white rounded-3xl shadow p-5 mt-10">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-bold text-gray-800">Low Stock Medicines</h2>
+                <a href="medicines.html" class="text-indigo-600 text-sm font-semibold">Manage Stock</a>
+            </div>
+
+            <div id="lowStockList" class="grid md:grid-cols-2 xl:grid-cols-3 gap-3">
+                <div class="text-gray-400 text-sm">Loading...</div>
+            </div>
+        </div>
+
+    </div>
+
+    <script type="module">
+        import { initializeApp }
+            from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"
+
+        import {
+            getFirestore,
+            collection,
+            getDocs
+        }
+            from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"
+
+        import {
+            getAuth,
+            signOut,
+            onAuthStateChanged
+        }
+            from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js"
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAnbCvZ0q1qVVpIzPb_0ql87eTz8CmVMho",
+            authDomain: "mediginis-6a93c.firebaseapp.com",
+            projectId: "mediginis-6a93c",
+            storageBucket: "mediginis-6a93c.firebasestorage.app",
+            messagingSenderId: "995354962325",
+            appId: "1:995354962325:web:5bb50a46d16a3d2497ae9c",
+            measurementId: "G-B2E67R8C3P"
+        };
+
+        const app = initializeApp(firebaseConfig)
+        const db = getFirestore(app)
+        const auth = getAuth(app)
+
+        function setLoading(isLoading, message = 'Working...') {
+            const loader = document.getElementById('globalLoader')
+            const text = document.getElementById('globalLoaderText')
+            loader.classList.toggle('hidden', !isLoading)
+            text.textContent = message
+        }
+
+        document.getElementById("todayDate").innerText = new Date().toLocaleString("en-IN", {
+            weekday: "long",
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit"
+        })
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                setLoading(true, 'Loading dashboard...')
+                try {
+                    await loadDashboard()
+                } finally {
+                    setLoading(false)
+                }
+            } else {
+                setTimeout(() => {
+                    if (!auth.currentUser) {
+                        window.location.href = "admin-login.html"
+                    }
+                }, 700)
+            }
+        })
+
+        async function safeGetCollection(collectionName) {
+            try {
+                return await getDocs(collection(db, collectionName))
+            } catch (err) {
+                console.warn("Collection load failed:", collectionName, err)
+                return { size: 0, docs: [], forEach: () => { } }
+            }
+        }
+
+        async function loadDashboard() {
+            await loadStats()
+            await loadRecentOrders()
+            await loadLowStockMedicines()
+        }
+
+        async function loadStats() {
+            const medSnap = await safeGetCollection("medicines")
+            const catSnap = await safeGetCollection("categories")
+            const subCatSnap = await safeGetCollection("subcategories")
+            const rxSnap = await safeGetCollection("prescriptions")
+            const medOrderSnap = await safeGetCollection("orders")
+            const userSnap = await safeGetCollection("users")
+            const bannerSnap = await safeGetCollection("banners")
+            const notificationSnap = await safeGetCollection("notifications")
+
+            document.getElementById("medCount").innerText = medSnap.size || 0
+            document.getElementById("catCount").innerText = catSnap.size || 0
+            document.getElementById("subCatCount").innerText = subCatSnap.size || 0
+            document.getElementById("rxCount").innerText = rxSnap.size || 0
+            document.getElementById("medOrderCount").innerText = medOrderSnap.size || 0
+            document.getElementById("userCount").innerText = userSnap.size || 0
+            document.getElementById("bannerCount").innerText = bannerSnap.size || 0
+            document.getElementById("notificationCount").innerText = notificationSnap.size || 0
+
+            let pending = 0
+            let confirmed = 0
+            let delivered = 0
+            let cancelled = 0
+
+            rxSnap.forEach(doc => {
+                const data = doc.data()
+                const status = (data.status || "pending").toLowerCase()
+
+                if (status === "pending") pending++
+                else if (status === "confirmed") confirmed++
+                else if (status === "delivered") delivered++
+                else if (status === "cancelled") cancelled++
+            })
+
+            medOrderSnap.forEach(doc => {
+                const data = doc.data()
+                const status = (data.status || "pending").toLowerCase()
+
+                if (status === "pending") pending++
+                else if (status === "confirmed") confirmed++
+                else if (status === "delivered") delivered++
+                else if (status === "cancelled") cancelled++
+            })
+
+            document.getElementById("pendingCount").innerText = pending
+            document.getElementById("confirmedCount").innerText = confirmed
+            document.getElementById("deliveredCount").innerText = delivered
+            document.getElementById("cancelledCount").innerText = cancelled
+
+            let lowStock = 0
+            let outStock = 0
+
+            medSnap.forEach(doc => {
+                const med = doc.data()
+                const qty = parseInt(med.inStockQty || med.stock || 0)
+
+                if (qty <= 0) outStock++
+                else if (qty <= 5) lowStock++
+            })
+
+            document.getElementById("lowStockCount").innerText = lowStock
+            document.getElementById("outStockCount").innerText = outStock
+        }
+
+        async function loadRecentOrders() {
+            const rxContainer = document.getElementById("recentPrescriptionOrders")
+            const medContainer = document.getElementById("recentMedicineOrders")
+
+            rxContainer.innerHTML = ""
+            medContainer.innerHTML = ""
+
+            const rxSnap = await safeGetCollection("prescriptions")
+            const medOrderSnap = await safeGetCollection("orders")
+
+            let rxOrders = []
+            let medOrders = []
+
+            rxSnap.forEach(doc => {
+                rxOrders.push({ id: doc.id, ...doc.data() })
+            })
+
+            medOrderSnap.forEach(doc => {
+                medOrders.push({ id: doc.id, ...doc.data() })
+            })
+
+            rxOrders = rxOrders.reverse().slice(0, 5)
+            medOrders = medOrders.reverse().slice(0, 5)
+
+            if (rxOrders.length === 0) {
+                rxContainer.innerHTML = `<p class="text-gray-400 text-sm">No prescription orders found.</p>`
+            } else {
+                rxOrders.forEach(order => {
+                    rxContainer.innerHTML += `
+                        <div onclick="goPrescription('${order.id}')"
+                            class="cursor-pointer border rounded-2xl p-4 hover:bg-gray-50 transition">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="font-semibold text-gray-800">${order.email || "No Email"}</p>
+                                    <p class="text-sm text-gray-500">${order.address || "No Address"}</p>
+                                </div>
+                                <span class="text-xs px-3 py-1 rounded-full ${getStatusClass(order.status)}">
+                                    ${order.status || "Pending"}
+                                </span>
+                            </div>
+                        </div>
+                    `
+                })
+            }
+
+            if (medOrders.length === 0) {
+                medContainer.innerHTML = `<p class="text-gray-400 text-sm">No medicine orders found.</p>`
+            } else {
+                medOrders.forEach(order => {
+                    medContainer.innerHTML += `
+                        <div onclick="goMedicineOrder('${order.id}')"
+                            class="cursor-pointer border rounded-2xl p-4 hover:bg-gray-50 transition">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="font-semibold text-gray-800">${order.name || order.email || "Customer"}</p>
+                                    <p class="text-sm text-gray-500">â‚¹${order.total || order.totalAmount || 0}</p>
+                                </div>
+                                <span class="text-xs px-3 py-1 rounded-full ${getStatusClass(order.status)}">
+                                    ${order.status || "Pending"}
+                                </span>
+                            </div>
+                        </div>
+                    `
+                })
+            }
+        }
+
+        async function loadLowStockMedicines() {
+            const container = document.getElementById("lowStockList")
+            container.innerHTML = ""
+
+            const medSnap = await safeGetCollection("medicines")
+            let lowStockItems = []
+
+            medSnap.forEach(doc => {
+                const med = doc.data()
+                const qty = parseInt(med.inStockQty || med.stock || 0)
+
+                if (qty <= 5) {
+                    lowStockItems.push({
+                        id: doc.id,
+                        ...med,
+                        finalQty: qty
+                    })
+                }
+            })
+
+            lowStockItems.sort((a, b) => a.finalQty - b.finalQty)
+
+            if (lowStockItems.length === 0) {
+                container.innerHTML = `<p class="text-green-600 font-medium">All medicines are well stocked âœ…</p>`
+                return
+            }
+
+            lowStockItems.slice(0, 12).forEach(med => {
+                container.innerHTML += `
+                    <div onclick="goPage('medicines.html')"
+                        class="cursor-pointer border rounded-2xl p-4 hover:bg-gray-50 transition flex items-center gap-3">
+                        <img src="${med.image || 'https://via.placeholder.com/80'}"
+                            class="w-14 h-14 rounded-xl object-cover border">
+                        <div class="flex-1">
+                            <p class="font-semibold text-gray-800 text-sm line-clamp-1">${med.name || "Medicine"}</p>
+                            <p class="text-xs text-gray-500">${med.category || "No Category"}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-sm font-bold ${med.finalQty <= 0 ? 'text-red-500' : 'text-yellow-500'}">
+                                ${med.finalQty <= 0 ? 'Out' : med.finalQty}
+                            </p>
+                            <p class="text-xs text-gray-400">Stock</p>
+                        </div>
+                    </div>
+                `
+            })
+        }
+
+        window.getStatusClass = function (status) {
+            status = (status || "").toLowerCase()
+
+            if (status === "pending") return "bg-yellow-100 text-yellow-700"
+            if (status === "confirmed") return "bg-indigo-100 text-indigo-700"
+            if (status === "delivered") return "bg-green-100 text-green-700"
+            if (status === "cancelled") return "bg-red-100 text-red-700"
+
+            return "bg-gray-100 text-gray-700"
+        }
+
+        window.goPage = function (page) {
+            window.location.href = page
+        }
+
+        window.goPrescription = function (id) {
+            window.location.href = "order-editor.html?id=" + id
+        }
+
+        window.goMedicineOrder = function (id) {
+            window.location.href = "medicinesOrders.html?id=" + encodeURIComponent(id)
+        }
+
+        window.logout = function () {
+            signOut(auth).then(() => {
+                window.location.href = "admin-login.html"
+            })
+        }
+    </script>
+
+  <script type="module" src="./auth-guard.js"></script>
+</body>
+
+</html>
+
+</html>

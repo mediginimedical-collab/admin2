@@ -1,0 +1,97 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Users - Mediginis Admin</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+  <style>html:not([data-auth-ready="true"]) body{visibility:hidden}</style>
+<link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icons/mediginis-admin-192.png">
+    <link rel="apple-touch-icon" href="icons/mediginis-admin-192.png">
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <header class="sticky top-0 z-40 bg-emerald-950 text-white shadow-sm">
+        <div class="mx-auto flex max-w-screen-2xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+            <div><p class="text-xs font-semibold uppercase text-emerald-200">Mediginis / Directory</p><h1 class="text-lg font-bold">Users</h1></div>
+            <a href="index.html" class="rounded-md bg-white/10 px-3 py-2 text-sm font-semibold hover:bg-white/20">Dashboard</a>
+        </div>
+        <nav class="overflow-x-auto border-t border-white/10" aria-label="Admin navigation">
+            <div class="mx-auto flex max-w-screen-2xl whitespace-nowrap px-2 sm:px-4">
+                <a class="px-3 py-3 text-sm text-emerald-100 hover:bg-white/10" href="index.html">Dashboard</a>
+                <a class="px-3 py-3 text-sm text-emerald-100 hover:bg-white/10" href="prescriptions.html">Prescription orders</a>
+                <a class="px-3 py-3 text-sm text-emerald-100 hover:bg-white/10" href="medicinesOrders.html">Medicine orders</a>
+                <a class="px-3 py-3 text-sm text-emerald-100 hover:bg-white/10" href="t-orders.html">Test orders</a>
+                <a class="px-3 py-3 text-sm text-emerald-100 hover:bg-white/10" href="medicines.html">Medicines</a>
+                <a class="border-b-2 border-white px-3 py-3 text-sm font-semibold text-white" href="users.html" aria-current="page">Users</a>
+                <a class="px-3 py-3 text-sm text-emerald-100 hover:bg-white/10" href="categories.html">Categories</a>
+                <a class="px-3 py-3 text-sm text-emerald-100 hover:bg-white/10" href="tests.html">Tests</a>
+            </div>
+        </nav>
+    </header>
+    <main class="mx-auto max-w-screen-2xl space-y-5 px-4 py-6 sm:px-6">
+        <section class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+            <div><h2 class="text-2xl font-bold text-slate-900">Customer directory</h2><p class="mt-1 text-sm text-slate-500">Find customer contact records and account identifiers.</p></div>
+            <p id="loadStatus" class="text-sm text-slate-500" aria-live="polite">Loading users...</p>
+        </section>
+        <section class="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+            <div class="border-b border-slate-200 p-4 sm:p-5">
+                <label class="block"><span class="mb-1 block text-xs font-semibold uppercase text-slate-500">Search users</span><input id="userSearch" type="search" placeholder="Name, email, phone, or account ID" class="w-full rounded-md border border-slate-300 px-3 py-2.5 text-sm md:max-w-xl"></label>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-[700px] w-full text-left text-sm">
+                    <thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-4 py-3 font-semibold">Customer</th><th class="px-4 py-3 font-semibold">Email</th><th class="px-4 py-3 font-semibold">Phone</th><th class="px-4 py-3 font-semibold">Account ID</th></tr></thead>
+                    <tbody id="userRows" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+            <footer class="flex flex-col gap-3 border-t border-slate-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"><p id="pageStatus" class="text-sm text-slate-500" aria-live="polite"></p><div class="flex items-center gap-2"><button id="previousPage" type="button" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold disabled:opacity-40">Previous</button><span id="pageNumber" class="min-w-16 text-center text-sm text-slate-700">Page 1</span><button id="nextPage" type="button" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold disabled:opacity-40">Next</button></div></footer>
+        </section>
+    </main>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"
+        import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"
+
+        const firebaseConfig = { apiKey: "AIzaSyAnbCvZ0q1qVVpIzPb_0ql87eTz8CmVMho", authDomain: "mediginis-6a93c.firebaseapp.com", projectId: "mediginis-6a93c", storageBucket: "mediginis-6a93c.firebasestorage.app", messagingSenderId: "995354962325", appId: "1:995354962325:web:5bb50a46d16a3d2497ae9c" }
+        const db = getFirestore(initializeApp(firebaseConfig))
+        const PAGE_SIZE = 50
+        let users = []
+        let page = 0
+
+        function escapeHtml(value) {
+            return String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char])
+        }
+
+        function renderUsers() {
+            const term = document.getElementById("userSearch").value.trim().toLowerCase()
+            const filtered = users.filter(user => [user.name, user.displayName, user.email, user.phone, user.uid, user.id].join(" ").toLowerCase().includes(term))
+            const start = page * PAGE_SIZE
+            const shown = filtered.slice(start, start + PAGE_SIZE)
+            document.getElementById("userRows").innerHTML = shown.length ? shown.map(user => `<tr class="hover:bg-slate-50"><td class="px-4 py-3 font-semibold text-slate-900">${escapeHtml(user.name || user.displayName || "Customer")}</td><td class="px-4 py-3 text-slate-700">${escapeHtml(user.email || "Not provided")}</td><td class="px-4 py-3 text-slate-700">${escapeHtml(user.phone || "Not provided")}</td><td class="px-4 py-3 font-mono text-xs text-slate-500">${escapeHtml(user.uid || user.id)}</td></tr>`).join("") : '<tr><td colspan="4" class="px-4 py-12 text-center text-slate-500">No users match this search.</td></tr>'
+            document.getElementById("pageStatus").textContent = filtered.length ? `Showing ${start + 1}-${Math.min(start + PAGE_SIZE, filtered.length)} of ${filtered.length} users` : "0 users"
+            document.getElementById("pageNumber").textContent = `Page ${page + 1}`
+            document.getElementById("previousPage").disabled = page === 0
+            document.getElementById("nextPage").disabled = start + PAGE_SIZE >= filtered.length
+        }
+
+        async function loadUsers() {
+            try {
+                const snapshot = await getDocs(collection(db, "users"))
+                users = snapshot.docs.map(item => ({ ...item.data(), id: item.id })).sort((a, b) => String(a.name || a.displayName || a.email || "").localeCompare(String(b.name || b.displayName || b.email || "")))
+                document.getElementById("loadStatus").textContent = `${users.length} user records`
+                renderUsers()
+            } catch (error) {
+                console.error(error)
+                document.getElementById("loadStatus").textContent = "Could not load users. Check the connection and refresh."
+                document.getElementById("userRows").innerHTML = '<tr><td colspan="4" class="px-4 py-12 text-center text-rose-700">User records could not be loaded.</td></tr>'
+            }
+        }
+
+        document.getElementById("userSearch").addEventListener("input", () => { page = 0; renderUsers() })
+        document.getElementById("previousPage").addEventListener("click", () => { if (page > 0) { page--; renderUsers() } })
+        document.getElementById("nextPage").addEventListener("click", () => { page++; renderUsers() })
+        loadUsers()
+    </script>
+  <script type="module" src="./auth-guard.js"></script>
+</body>
+</html>

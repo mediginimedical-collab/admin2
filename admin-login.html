@@ -1,0 +1,635 @@
+﻿<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8f6">
+  <title>Admin Login - Mediginis</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      background: #f7f8f6;
+      color: #1a302d;
+      font-family: 'DM Sans', sans-serif;
+      -webkit-font-smoothing: antialiased
+    }
+
+    .shell {
+      max-width: 1180px;
+      min-height: 100vh;
+      margin: auto;
+      padding: 0 48px;
+      display: flex;
+      flex-direction: column
+    }
+
+    .topbar {
+      height: 90px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #e8ebe7
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #193a35;
+      text-decoration: none;
+      font: 800 20px Manrope, sans-serif;
+      letter-spacing: -.7px
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 11px;
+      background: #204940;
+      color: #fff;
+      font-size: 22px
+    }
+
+    .secure {
+      color: #77837e;
+      font-size: 12px
+    }
+
+    .secure i {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      margin-right: 8px;
+      border-radius: 50%;
+      background: #51a383
+    }
+
+    .layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 440px;
+      gap: 100px;
+      align-items: center;
+      padding: 62px 0
+    }
+
+    .eyebrow {
+      color: #729083;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      font-size: 10px;
+      font-weight: 700
+    }
+
+    .intro h1,
+    .dashboard h1 {
+      margin: 24px 0 20px;
+      color: #193a35;
+      font: 600 clamp(44px, 5vw, 66px)/1.1 Manrope, sans-serif;
+      letter-spacing: -3px
+    }
+
+    .intro h1 span {
+      color: #7aa18e
+    }
+
+    .intro>p {
+      max-width: 370px;
+      color: #76817d;
+      font-size: 15px;
+      line-height: 1.8
+    }
+
+    .steps {
+      display: grid;
+      gap: 19px;
+      margin-top: 40px
+    }
+
+    .step {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: #697772;
+      font-size: 13px
+    }
+
+    .step b {
+      color: #334640
+    }
+
+    .num {
+      width: 27px;
+      height: 27px;
+      display: grid;
+      place-items: center;
+      border: 1px solid #dbe3dc;
+      border-radius: 50%;
+      color: #799285;
+      font-size: 11px
+    }
+
+    .card {
+      padding: 27px 30px 22px;
+      border: 1px solid #e9ede8;
+      border-radius: 20px;
+      background: #fff;
+      box-shadow: 0 16px 50px #203b2f0a;
+      text-align: center
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      text-align: left
+    }
+
+    .card h2 {
+      margin: 0 0 5px;
+      font: 700 17px Manrope, sans-serif
+    }
+
+    .card-head p {
+      margin: 0;
+      color: #89938e;
+      font-size: 11px
+    }
+
+    .phone {
+      color: #93aa9c;
+      font-size: 26px
+    }
+
+    .frame {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 270px;
+      height: 270px;
+      margin: 22px auto 12px;
+      overflow: hidden;
+      border: 1px solid #edf0ec;
+      border-radius: 14px;
+      background: #fff
+    }
+
+    .frame canvas,
+    .frame img {
+      max-width: 248px !important;
+      height: auto !important
+    }
+
+    .loading {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: #fff;
+      color: #85918b;
+      font-size: 11px
+    }
+
+    .spinner {
+      width: 23px;
+      height: 23px;
+      border: 2px solid #e7eee9;
+      border-top-color: #4e8c75;
+      border-radius: 50%;
+      animation: spin .8s linear infinite
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg)
+      }
+    }
+
+    .status {
+      min-height: 19px;
+      margin: 9px 0 15px;
+      color: #728078;
+      font-size: 11px
+    }
+
+    .status.error {
+      color: #b65348
+    }
+
+    .status.success {
+      color: #388268
+    }
+
+    .timer {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      color: #97a09a;
+      font-size: 10px
+    }
+
+    .timer strong {
+      color: #57655e
+    }
+
+    .button {
+      display: block;
+      margin: 10px auto;
+      border: 0;
+      background: none;
+      color: #467b68;
+      font: 600 11px 'DM Sans', sans-serif;
+      cursor: pointer
+    }
+
+    .security {
+      margin-top: 19px;
+      padding-top: 16px;
+      border-top: 1px solid #edf0ec;
+      color: #9ba49e;
+      font-size: 10px
+    }
+
+    .dashboard {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 50px 0
+    }
+
+    .success {
+      display: grid;
+      place-items: center;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: #e5f1e9;
+      color: #49866b;
+      font-size: 24px
+    }
+
+    .dashboard h1 {
+      font-size: 43px;
+      margin: 16px
+    }
+
+    .dashboard p {
+      color: #7d8982;
+      font-size: 14px
+    }
+
+    .account {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: min(100%, 380px);
+      margin: 20px 0;
+      padding: 16px;
+      border: 1px solid #e7ece7;
+      border-radius: 13px;
+      background: #fff
+    }
+
+    .account>div:nth-child(2) {
+      display: grid;
+      gap: 5px;
+      min-width: 0
+    }
+
+    .account strong {
+      font-size: 12px;
+      overflow-wrap: anywhere
+    }
+
+    .account span {
+      font-size: 10px;
+      color: #929c96;
+      overflow-wrap: anywhere
+    }
+
+    .avatar {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #e8f0ea;
+      color: #49745f;
+      font-weight: 700
+    }
+
+    .signout {
+      padding: 11px 22px;
+      border: 1px solid #dfe7e1;
+      border-radius: 9px;
+      background: white;
+      color: #52665c;
+      cursor: pointer
+    }
+
+    footer {
+      height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid #e8ebe7;
+      color: #9ba39e;
+      font-size: 10px
+    }
+
+    [hidden] {
+      display: none !important
+    }
+
+    @media(max-width:820px) {
+      .shell {
+        padding: 0 24px
+      }
+
+      .layout {
+        grid-template-columns: 1fr 380px;
+        gap: 40px
+      }
+
+      .card {
+        padding: 23px 20px
+      }
+
+      .frame {
+        width: 250px;
+        height: 250px
+      }
+    }
+
+    @media(max-width:680px) {
+      .shell {
+        padding: 0 20px
+      }
+
+      .topbar {
+        height: 72px
+      }
+
+      .layout {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 32px;
+        padding: 38px 0
+      }
+
+      .intro h1 {
+        font-size: 46px;
+        margin: 15px 0
+      }
+
+      .intro>p {
+        font-size: 13px
+      }
+
+      .steps {
+        margin-top: 24px;
+        gap: 12px
+      }
+
+      .step {
+        font-size: 12px
+      }
+
+      .card {
+        align-self: center;
+        width: min(100%, 400px)
+      }
+
+      footer {
+        height: 58px
+      }
+
+      footer span:last-child {
+        display: none
+      }
+    }
+
+    @media(max-width:360px) {
+      .shell {
+        padding: 0 14px
+      }
+
+      .frame {
+        width: 230px;
+        height: 230px
+      }
+
+      .card {
+        padding: 20px 14px
+      }
+    }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+<link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icons/mediginis-admin-192.png">
+    <link rel="apple-touch-icon" href="icons/mediginis-admin-192.png">
+</head>
+
+<body>
+  <main class="shell">
+    <header class="topbar"><a class="brand" href="index.html"><span
+          class="brand-mark">m</span><span>mediginis</span></a><span class="secure"><i></i>Secure connection</span>
+    </header>
+    <section class="layout" id="loginView">
+      <div class="intro">
+        <div class="eyebrow">A simpler way to sign in</div>
+        <h1>Your care,<br><span>connected.</span></h1>
+        <p>Sign in to your Mediginis admin account securely using your phone. No password needed.</p>
+        <div class="steps">
+          <div class="step"><span class="num">1</span><span>Open the <b>Mediginis app</b> on your phone</span></div>
+          <div class="step"><span class="num">2</span><span>Tap <b>Scan to sign in</b> and scan this code</span></div>
+          <div class="step"><span class="num">3</span><span>Confirm your sign-in on your phone</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Sign in with QR code</h2>
+            <p>Scan with your Mediginis mobile app</p>
+          </div><span class="phone">âŒ•</span>
+        </div>
+        <div class="frame" id="qrFrame">
+          <div class="loading" id="loading"><span class="spinner"></span><span>Preparing your secure codeâ€¦</span></div>
+          <div id="qrCode"></div>
+        </div>
+        <p class="status" id="status" role="status">Connecting securelyâ€¦</p>
+        <div class="timer" id="timer" hidden><span>Code expires in</span><strong id="countdown">02:00</strong></div>
+        <button class="button" id="refresh" hidden>â†» &nbsp; Generate a new code</button>
+        <div class="security">Your code is private and expires automatically.</div>
+      </div>
+    </section>
+    <section class="dashboard" id="dashboard" hidden>
+      <div class="success">âœ“</div>
+      <div class="eyebrow" style="margin-top:22px">Signed in securely</div>
+      <h1>Welcome back.</h1>
+      <p>Your Mediginis admin account is connected.</p>
+      <div class="account">
+        <div class="avatar" id="avatar">M</div>
+        <div><strong id="email">Admin account</strong><span id="uid"></span></div>
+      </div><button class="signout" id="signout">Sign out</button>
+    </section>
+    <footer><span>Â© <span id="year"></span> Mediginis</span><span>Private care, thoughtfully connected.</span></footer>
+  </main>
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+    import { deleteDoc, doc, getDoc, getFirestore, serverTimestamp, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+    // Firebase Web App configuration (public client config; access is controlled by Auth and Firestore rules).
+    const firebaseConfig = {
+      apiKey: 'AIzaSyAnbCvZ0q1qVVpIzPb_0ql87eTz8CmVMho',
+      authDomain: 'mediginis-6a93c.firebaseapp.com',
+      projectId: 'mediginis-6a93c',
+      storageBucket: 'mediginis-6a93c.firebasestorage.app',
+      messagingSenderId: '995354962325',
+      appId: '1:995354962325:web:5bb50a46d16a3d2497ae9c',
+      measurementId: 'G-B2E67R8C3P'
+    };
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const defaultAdminEmail = 'mediginimedical@gmail.com';
+    const defaultAdminPassword = '123456';
+    const tabLoginKey = 'mediginis-admin-tab-login';
+    const $ = (id) => document.getElementById(id);
+    let stopWatch;
+    let clock;
+    let sessionId;
+    let authenticating = false;
+    $('year').textContent = new Date().getFullYear();
+
+    function message(text, type = '') {
+      $('status').textContent = text;
+      $('status').className = `status ${type}`;
+    }
+    function stopSession() {
+      clearInterval(stopWatch);
+      stopWatch = undefined;
+      clearInterval(clock);
+      clock = undefined;
+    }
+    async function createSession() {
+      if (auth.currentUser) return;
+      stopSession();
+      authenticating = false;
+      sessionId = crypto.randomUUID();
+      const expiresAt = Date.now() + 120000;
+      $('refresh').hidden = true;
+      $('timer').hidden = false;
+      $('loading').hidden = false;
+      $('qrCode').replaceChildren();
+      message('Preparing your secure sign-in codeâ€¦');
+      try {
+        await setDoc(doc(db, 'qr_sessions', sessionId), { status: 'pending', createdAt: serverTimestamp(), expiresAt });
+        if (!window.QRCode) throw new Error('QR code library did not load. Check your internet connection and refresh.');
+        new QRCode($('qrCode'), { text: sessionId, width: 248, height: 248, colorDark: '#193a35', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.H });
+        $('loading').hidden = true;
+        message('Ready to scan with your Mediginis app.');
+        const updateTimer = () => {
+          const seconds = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
+          $('countdown').textContent = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+          if (!seconds) {
+            stopSession();
+            $('timer').hidden = true;
+            $('refresh').hidden = false;
+            message('This code has expired. Generate a new one to continue.', 'error');
+          }
+        };
+        updateTimer();
+        clock = setInterval(updateTimer, 250);
+        let checking = false;
+        stopWatch = setInterval(async () => {
+          if (checking || authenticating) return;
+          checking = true;
+          try {
+            const snapshot = await getDoc(doc(db, 'qr_sessions', sessionId));
+            if (!snapshot.exists()) return;
+            const data = snapshot.data();
+            const isUnlocked = data.unlocked === true || data.status === 'unlocked' || data.status === 'authenticated';
+            if (!isUnlocked || Date.now() >= expiresAt) return;
+            authenticating = true;
+            stopSession();
+            message('Approved. Signing you inâ€¦', 'success');
+            try {
+              const credential = await signInWithEmailAndPassword(auth, defaultAdminEmail, defaultAdminPassword);
+              if (credential.user.email?.toLowerCase() !== defaultAdminEmail) {
+                await signOut(auth);
+                throw new Error('The login service signed in an unexpected account.');
+              }
+              sessionStorage.setItem(tabLoginKey, '1');
+              await deleteDoc(doc(db, 'qr_sessions', sessionId)).catch((error) => {
+                console.warn('Could not remove the consumed QR session:', error);
+              });
+              showDashboard();
+            } catch (error) {
+              authenticating = false;
+              const code = error.code ? `${error.code}: ` : '';
+              message(`${code}${error.message || 'Could not complete sign-in. Generate a new code.'}`, 'error');
+              $('refresh').hidden = false;
+            }
+          } catch (error) {
+            stopSession();
+            $('refresh').hidden = false;
+            message(`Could not check this sign-in session: ${error.message}`, 'error');
+          } finally {
+            checking = false;
+          }
+        }, 1000);
+      } catch (error) {
+        stopSession();
+        $('loading').hidden = true;
+        $('timer').hidden = true;
+        $('refresh').hidden = false;
+        message(`Could not create a sign-in code: ${error.message}`, 'error');
+      }
+    }
+    function showDashboard() {
+      window.location.replace('index.html');
+    }
+    $('refresh').addEventListener('click', createSession);
+    $('signout').addEventListener('click', async () => {
+      await signOut(auth);
+      $('dashboard').hidden = true;
+      $('loginView').hidden = false;
+      sessionId = undefined;
+      createSession();
+    });
+    onAuthStateChanged(auth, async (user) => {
+      if (authenticating) return;
+      if (!user) return createSession();
+      if (sessionStorage.getItem(tabLoginKey) !== '1') {
+        await signOut(auth);
+        return;
+      }
+      if (user.email?.toLowerCase() === defaultAdminEmail) showDashboard();
+      else {
+        sessionStorage.removeItem(tabLoginKey);
+        await signOut(auth);
+      }
+    });
+  </script>
+</body>
+
+</html>

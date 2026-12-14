@@ -1,0 +1,317 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+
+    <title>Prescription Orders - Mediginis</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        #globalLoader {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 80;
+        }
+
+        #globalLoader.hidden { display: none; }
+
+        #globalLoader .loader {
+            width: 3rem;
+            height: 3rem;
+            border: 6px solid rgba(255,255,255,0.25);
+            border-top-color: #ffffff;
+            border-radius: 9999px;
+            animation: spin 1s linear infinite;
+        }
+
+        #globalLoader p {
+            color: white;
+            margin-top: 1rem;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+
+  <style>html:not([data-auth-ready="true"]) body{visibility:hidden}</style>
+<link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icons/mediginis-admin-192.png">
+    <link rel="apple-touch-icon" href="icons/mediginis-admin-192.png">
+</head>
+
+
+<body class="bg-gray-100 font-sans">
+    <div id="globalLoader" class="hidden">
+        <div class="text-center">
+            <div class="loader"></div>
+            <p id="globalLoaderText">Loading...</p>
+        </div>
+    </div>
+
+    <!-- HEADER -->
+
+    <div class="bg-gradient-to-r from-indigo-600 to-purple-600 text-white p-4 flex justify-between items-center">
+
+        <h1 class="font-bold text-lg">
+            Mediginis Admin
+        </h1>
+
+        <button onclick="logout()" class="bg-white text-indigo-600 px-3 py-1 rounded">
+            Logout
+        </button>
+
+    </div>
+
+
+
+    <!-- NAV -->
+
+    <div class="bg-white border-b flex overflow-x-auto">
+
+        <a href="index.html" class="px-4 py-3 font-semibold text-indigo-600">
+            Dashboard
+        </a>
+
+        <a href="prescriptions.html" class="px-4 py-3">
+            P-Orders
+        </a>
+        <a href="medicinesOrders.html" class="px-4 py-3">
+            M-Orders
+        </a>
+        <a href="t-orders.html" class="px-4 py-3">T-Orders</a>
+        <a href="tests.html" class="px-4 py-3">Tests</a>
+
+        <a href="medicines.html" class="px-4 py-3">
+            Medicines
+        </a>
+
+        <a href="categories.html" class="px-4 py-3">
+            Categories
+        </a>
+        <a href="sub-categories.html" class="px-4 py-3">
+            SubCategories
+        </a>
+
+        <a href="managestocks.html" class="px-4 py-3">Manage Stocks</a>
+        <a href="users.html" class="px-4 py-3">Users</a>
+        <a href="notification.html" class="px-4 py-3">Notifications</a>
+
+        <a href="banners.html" class="px-4 py-3">
+            Banners
+        </a>
+
+    </div>
+
+
+
+    <main class="mx-auto max-w-screen-2xl space-y-5 p-4 sm:p-6">
+        <section class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-900">Prescription orders</h2>
+                <p class="mt-1 text-sm text-slate-500">Review customer requests and open an order to prepare its prescription.</p>
+            </div>
+            <p id="rxCount" class="text-sm text-slate-500" aria-live="polite">Loading orders...</p>
+        </section>
+
+        <section class="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+            <div class="grid gap-3 border-b border-slate-200 p-4 md:grid-cols-[minmax(0,1fr)_15rem]">
+                <label>
+                    <span class="mb-1 block text-xs font-semibold uppercase text-slate-500">Search</span>
+                    <input id="rxSearch" type="search" placeholder="Email, phone, address, or order ID" class="w-full rounded-md border border-slate-300 px-3 py-2.5 text-sm">
+                </label>
+                <label>
+                    <span class="mb-1 block text-xs font-semibold uppercase text-slate-500">Status</span>
+                    <select id="rxStatusFilter" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm">
+                        <option value="">All statuses</option>
+                        <option value="pending">Pending</option>
+                        <option value="processing">Processing</option>
+                        <option value="approved">Approved</option>
+                        <option value="delivered">Delivered</option>
+                        <option value="cancelled">Cancelled</option>
+                    </select>
+                </label>
+            </div>
+            <div id="rxList" class="divide-y divide-slate-100"></div>
+            <footer class="flex flex-col gap-3 border-t border-slate-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <p id="rxPageStatus" class="text-sm text-slate-500" aria-live="polite"></p>
+                <div class="flex items-center gap-2">
+                    <button id="rxPrevious" type="button" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold disabled:opacity-40">Previous</button>
+                    <span id="rxPageNumber" class="min-w-16 text-center text-sm text-slate-700">Page 1</span>
+                    <button id="rxNext" type="button" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold disabled:opacity-40">Next</button>
+                </div>
+            </footer>
+        </section>
+    </main>
+
+
+
+    <script type="module">
+
+        import { initializeApp }
+            from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"
+
+        import {
+            getFirestore,
+            collection,
+            getDocs,
+            query,
+            where
+        }
+            from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"
+
+        import {
+            getAuth,
+            signOut
+        }
+            from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js"
+
+
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAnbCvZ0q1qVVpIzPb_0ql87eTz8CmVMho",
+            authDomain: "mediginis-6a93c.firebaseapp.com",
+            projectId: "mediginis-6a93c",
+            storageBucket: "mediginis-6a93c.firebasestorage.app",
+            messagingSenderId: "995354962325",
+            appId: "1:995354962325:web:5bb50a46d16a3d2497ae9c",
+            measurementId: "G-B2E67R8C3P"
+        };
+
+
+
+        const app = initializeApp(firebaseConfig)
+
+        const db = getFirestore(app)
+
+        const auth = getAuth(app)
+        const RX_PAGE_SIZE = 30
+        let allPrescriptions = []
+        let filteredPrescriptions = []
+        let rxPage = 0
+        let rxRenderSequence = 0
+
+        function escapeHtml(value) {
+            return String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char])
+        }
+
+        function setLoading(isLoading, message = 'Loading...') {
+            const loader = document.getElementById('globalLoader')
+            const text = document.getElementById('globalLoaderText')
+            loader.classList.toggle('hidden', !isLoading)
+            text.textContent = message
+        }
+
+
+        /* LOAD PRESCRIPTIONS */
+
+        async function loadPrescriptions() {
+            setLoading(true, 'Loading prescriptions...')
+            try {
+                const snapshot = await getDocs(collection(db, "prescriptions"))
+                allPrescriptions = snapshot.docs.map(docSnap => ({ ...docSnap.data(), id: docSnap.id }))
+                applyRxFilters()
+            } catch (err) {
+                console.error(err)
+                document.getElementById("rxList").innerHTML = '<p class="p-6 text-rose-700">Failed to load prescriptions. Please refresh.</p>'
+                document.getElementById("rxCount").textContent = "Orders could not be loaded"
+            } finally {
+                setLoading(false)
+            }
+        }
+
+        function applyRxFilters() {
+            const term = document.getElementById("rxSearch").value.trim().toLowerCase()
+            const status = document.getElementById("rxStatusFilter").value
+            filteredPrescriptions = allPrescriptions.filter(order => {
+                const text = [order.id, order.email, order.phone, order.address, order.status].join(" ").toLowerCase()
+                return (!term || text.includes(term)) && (!status || String(order.status || "pending").toLowerCase() === status)
+            })
+            rxPage = 0
+            renderPrescriptions()
+        }
+
+        async function renderPrescriptions() {
+            const sequence = ++rxRenderSequence
+            const start = rxPage * RX_PAGE_SIZE
+            const orders = filteredPrescriptions.slice(start, start + RX_PAGE_SIZE)
+            const container = document.getElementById("rxList")
+            container.innerHTML = orders.length ? orders.map(order => {
+                const status = String(order.status || "pending").toLowerCase()
+                const badge = status === "approved" || status === "delivered" ? "bg-emerald-50 text-emerald-800" : status === "cancelled" ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-800"
+                return `<button type="button" onclick="openOrder('${escapeHtml(order.id)}')" class="flex w-full flex-col gap-3 p-4 text-left hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between">
+                    <span class="min-w-0 flex-1"><span class="block truncate font-semibold text-slate-900">${escapeHtml(order.email || "Customer")}</span><span class="mt-1 block text-sm text-slate-600">${escapeHtml(order.address || "No delivery address provided")}</span><span id="rx-phone-${escapeHtml(order.id)}" class="mt-1 block text-xs text-slate-500">Phone: ${escapeHtml(order.phone || "Loading contact...")}</span></span>
+                    <span class="flex items-center gap-3"><span class="rounded-full px-2.5 py-1 text-xs font-semibold ${badge}">${escapeHtml(status)}</span><span class="text-xs text-slate-500">Open order â†’</span></span>
+                </button>`
+            }).join("") : '<p class="p-8 text-center text-sm text-slate-500">No prescription orders match these filters.</p>'
+
+            document.getElementById("rxCount").textContent = `${filteredPrescriptions.length} orders${filteredPrescriptions.length !== allPrescriptions.length ? ` Â· ${allPrescriptions.length} total` : ""}`
+            document.getElementById("rxPageStatus").textContent = filteredPrescriptions.length
+                ? `Showing ${start + 1}-${Math.min(start + RX_PAGE_SIZE, filteredPrescriptions.length)} of ${filteredPrescriptions.length}`
+                : "0 orders"
+            document.getElementById("rxPageNumber").textContent = `Page ${rxPage + 1}`
+            document.getElementById("rxPrevious").disabled = rxPage === 0
+            document.getElementById("rxNext").disabled = start + RX_PAGE_SIZE >= filteredPrescriptions.length
+
+            const contactResults = await Promise.all(orders.map(async order => {
+                if (order.phone || !order.uid) return [order.id, order.phone || "Not provided"]
+                try {
+                    const userSnap = await getDocs(query(collection(db, "users"), where("uid", "==", order.uid)))
+                    return [order.id, userSnap.empty ? "Not found" : userSnap.docs[0].data().phone || "Not found"]
+                } catch {
+                    return [order.id, "Unavailable"]
+                }
+            }))
+            if (sequence !== rxRenderSequence) return
+            contactResults.forEach(([id, phone]) => {
+                const phoneElement = document.getElementById(`rx-phone-${id}`)
+                if (phoneElement) phoneElement.textContent = `Phone: ${phone}`
+            })
+        }
+
+
+        loadPrescriptions()
+
+        document.getElementById("rxSearch").addEventListener("input", applyRxFilters)
+        document.getElementById("rxStatusFilter").addEventListener("change", applyRxFilters)
+        document.getElementById("rxPrevious").addEventListener("click", () => { if (rxPage > 0) { rxPage--; renderPrescriptions() } })
+        document.getElementById("rxNext").addEventListener("click", () => { if ((rxPage + 1) * RX_PAGE_SIZE < filteredPrescriptions.length) { rxPage++; renderPrescriptions() } })
+
+
+
+        /* OPEN ORDER PAGE */
+
+        window.openOrder = function (id) {
+
+            window.location.href = "prescriptions-editor.html?id=" + id
+
+        }
+
+
+
+        /* LOGOUT */
+
+        window.logout = function () {
+
+            signOut(auth)
+
+            window.location.href = "admin-login.html"
+
+        }
+
+    </script>
+
+
+  <script type="module" src="./auth-guard.js"></script>
+</body>
+
+</html>
